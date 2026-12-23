@@ -136,7 +136,9 @@ export async function createScene({canvas,progress}){
   const trees=new THREE.Mesh(tg,treeMat);trees.frustumCulled=false;rock.add(trees);scene.add(rock);
 
   /* ---------- Flieger ---------- */
-  const man=new THREE.Group(),un={fl:{value:0},tm:{value:0},sw:{value:0}};
+  const man=new THREE.Group(),un={fl:{value:0},tm:{value:0},sw:{value:0}},anzug={ton:{value:new THREE.Color(.62,.045,.02)},an:{value:0},glanz:{value:0}};
+  // Anzugfarbe: Rote Flächen an Flieger und Schirm bekommen den gewählten Ton, glanz = schillernd
+  const FARBE='#include <color_fragment>\n{vec3 c=diffuseColor.rgb;float hi=max(c.r,.001),k=smoothstep(.45,.8,(c.r-max(c.g,c.b))/hi)*an;vec3 t=ton;if(glanz>.5)t=mix(t,.32+.32*cos(6.2832*(vec3(0.,.33,.67)+dot(normalize(vNormal),vec3(.55,.8,.2))*.9)),.75);diffuseColor.rgb=mix(c,t*hi/.62,k);}',faerbe=s=>{Object.assign(s.uniforms,anzug);s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 ton;uniform float an,glanz;').replace('#include <color_fragment>',FARBE)};
   {
     const bin=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer),g=new THREE.BufferGeometry(),p=bin(suit.pos,Int16Array),f=new Float32Array(p.length);for(let i=0;i<p.length;i++)f[i]=p[i]/20000;
     g.setAttribute('position',new THREE.BufferAttribute(f,3));g.setAttribute('normal',new THREE.BufferAttribute(bin(suit.nor,Int8Array),3,true));const c=bin(suit.col,Uint8Array),cf=new Float32Array(c.length);for(let i=0;i<c.length;i++)cf[i]=Math.pow(c[i]/255,2.2);g.setAttribute('color',new THREE.BufferAttribute(cf,3));
@@ -145,7 +147,7 @@ export async function createScene({canvas,progress}){
     const V=s=>{Object.assign(s.uniforms,un);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float rr;varying float vR;uniform float fl,tm,sw;')
       .replace('#include <begin_vertex>',`vec3 transformed=position;vR=rr;{float ax=abs(position.x),k=smoothstep(.2,.95,ax)*(1.-smoothstep(.45,.75,position.z));transformed.z+=k*sw*.42;transformed.x*=1.-k*sw*.16;transformed.y+=k*(.05-.05*sw);
         float m=smoothstep(.24,.4,ax)*smoothstep(-.32,.1,position.z)*(1.-smoothstep(.5,.7,position.z))+smoothstep(.6,.95,position.z)*(1.-smoothstep(.2,.3,ax));transformed.y+=m*fl*(sin(position.z*21.-tm*46.+position.x*9.)*.012+sin(position.z*37.-tm*71.)*.005);}`)};
-    const m=new THREE.MeshStandardMaterial({vertexColors:true,envMapIntensity:.9});m.onBeforeCompile=s=>{V(s);s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vR;').replace('#include <roughnessmap_fragment>','float roughnessFactor=vR;')};
+    const m=new THREE.MeshStandardMaterial({vertexColors:true,envMapIntensity:.9});m.onBeforeCompile=s=>{V(s);faerbe(s);s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vR;').replace('#include <roughnessmap_fragment>','float roughnessFactor=vR;')};
     const b=new THREE.Mesh(g,m);b.castShadow=b.receiveShadow=true;b.frustumCulled=false;b.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});b.customDepthMaterial.onBeforeCompile=V;man.add(b);scene.add(man);
   }
   /* ---------- Fallschirm fürs Ziel ---------- */
@@ -155,7 +157,7 @@ export async function createScene({canvas,progress}){
     for(const low of [0,1])for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){P.push(...p(i,j,low));const q=Math.floor(i/n*8.99);C.push(...(q%4==2||q%4==3?[.8,.78,.73]:[.62,.045,.02]))}
     for(const l of [0,1])for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=l*(n+1)*(m+1)+i*(m+1)+j;I.push(a,a+1,a+m+1,a+1,a+m+2,a+m+1)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
-    chute.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.7})));
+    const cm=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.7});cm.onBeforeCompile=faerbe;chute.add(new THREE.Mesh(g,cm));
     const L=[];for(let i=0;i<=n;i+=4)for(const j of [1,4,7]){L.push(...p(i,j,1),i<n/2?-.2:.2,.15,-.3)}const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));chute.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:'#ddd8cc',transparent:true,opacity:.7})));chute.traverse(o=>o.frustumCulled=false);chute.visible=false;scene.add(chute);
   }
   /* ---------- Staub in der Luft, macht das Tempo sichtbar ---------- */
@@ -174,6 +176,7 @@ export async function createScene({canvas,progress}){
     setLevel(l){if(level)scene.remove(level.group);level=l;rock.visible=!l;sky.visible=!l?.ownSky;if(!l?.ownSky)sun.color.setRGB(1,.93,.82);if(l)scene.add(l.group);SUN.copy(l?l.sun:own);skyMat.uniforms.az.value=Math.atan2(SUN.z,SUN.x);skyMat.uniforms.alps.value=l?1:0;l?.setHigh(high);lit=1;first=true},
     resize(w,h){W=w;H=h;size()},
     setHigh(v){high=v;lean=false;scale=1;tg.instanceCount=v?list.length:Math.floor(list.length*.45);level?.setHigh(v);size()},
+    setAnzug(c,glanz){anzug.an.value=c?1:0;if(c)anzug.ton.value.setRGB(...c);anzug.glanz.value=glanz?1:0},
     snap(){first=true}, // Kamera ohne Übergang neu ansetzen
     tune(dt){if(dt>.09)return;acc+=dt;if(++cnt<45)return;const ms=acc/cnt*1000;acc=cnt=0;if(ms>21&&scale>.56){scale=Math.max(.55,scale*.86);fast=0;size()}else if(ms>24&&!lean){lean=true;tg.instanceCount=Math.floor(list.length*.45);level?.setHigh(false)}else if(ms<17.6&&scale<1&&++fast>5){fast=0;scale=Math.min(1,scale*1.08);size()}},
     get info(){return{scale,high,calls:renderer.info.render.calls,tris:renderer.info.render.triangles,trees:list.length}},
@@ -185,7 +188,7 @@ export async function createScene({canvas,progress}){
       X.copy(man.position);lit+=((level?1:sunlit([X.x,X.y,X.z],st.s))-lit)*Math.min(1,dt*9);sun.intensity=.15+4.9*lit;scene.environmentIntensity=.62+.38*lit;
       sun.target.position.copy(X);sun.position.copy(X).addScaledVector(SUN,14);
       if(mode==='menu'){const a=-st.dir+Math.PI+.75+Math.sin(now/7)*.35,low=level&&st.h<8?3:0,r=(W>H*1.15?(level?4.9:4.1):5)+low;cam.fov=W>H*1.15?46:58;cam.up.copy(Y);
-        cam.position.set(st.x+Math.sin(a+Math.PI)*r,st.y+1.35+low,st.z+Math.cos(a+Math.PI)*r);const k=W>H*1.15?1.05:0;cam.lookAt(st.x+Math.cos(a+Math.PI)*k,st.y-(k?(level?1.55:1.02):.75),st.z-Math.sin(a+Math.PI)*k);first=true;roll=0}
+        cam.position.set(st.x+Math.sin(a+Math.PI)*r,st.y+1.35+low,st.z+Math.cos(a+Math.PI)*r);const k=W>H*1.15?1.05:0;cam.lookAt(st.x-Math.cos(a+Math.PI)*k,st.y-(k?(level?1.1:.75):.75),st.z+Math.sin(a+Math.PI)*k);first=true;roll=0}
       else{
         // Die Kamera folgt der Flugrichtung verzögert: Beim Eintauchen kippt erst der Flieger, dann der Blick
         if(first){F.copy(D);roll=st.bank*.72;first=false}F.lerp(D,Math.min(1,dt*5.2)).normalize();roll+=(st.bank*.72-roll)*Math.min(1,dt*6);

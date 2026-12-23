@@ -3,75 +3,116 @@
 <head>
 <meta charset="utf-8">
 <title>Schluchtflug</title>
-<meta name="description" content="Wingsuit-Flug nur durch Kippen des Handys: durch die Schlucht, über München und durch eine Fantasiewelt.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d8321a'/%3E%3Cpath d='M4 20 16 9l12 11-12-4z' fill='%23fff'/%3E%3C/svg%3E">
-<meta property="og:title" content="Schluchtflug">
-<meta property="og:description" content="Wingsuit-Flug nur durch Kippen des Handys: durch die Schlucht, über München und durch eine Fantasiewelt.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://bderix.github.io/Wingsuit/">
-<meta property="og:image" content="https://bderix.github.io/Wingsuit/teilen.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="description" content="Wingsuit-Flug durch Kippen des Handys: durch die Felsschlucht, über München und durch eine Fantasiewelt. Kostenlos im Browser, ohne Konto.">
+<link rel="canonical" href="https://bderix.github.io/Wingsuit/">
+<link rel="icon" href="icon-32.png" sizes="32x32"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Schluchtflug"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Schluchtflug"><meta property="og:description" content="Wingsuit-Flug durch Kippen des Handys: durch die Felsschlucht, über München und durch eine Fantasiewelt. Kostenlos im Browser, ohne Konto."><meta property="og:type" content="website"><meta property="og:url" content="https://bderix.github.io/Wingsuit/"><meta property="og:image" content="https://bderix.github.io/Wingsuit/teilen.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#35160e">
 <style>
-@font-face{font-family:"Saira";font-weight:400;font-display:swap;src:url(saira-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Saira";font-weight:600;font-display:swap;src:url(saira-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Saira Condensed";font-weight:500;font-display:swap;src:url(saira-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Saira;font-weight:400;font-display:swap;src:url(saira-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Saira;font-weight:600;font-display:swap;src:url(saira-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Saira Condensed";font-weight:700;font-display:swap;src:url(saira-condensed-latin-700-normal.woff2) format("woff2")}
-:root{color-scheme:dark;--deep:#35160ee0;--red:#d8321a;--sand:#ffd7a3}
+:root{color-scheme:dark;--deep:#35160ee0;--red:#d8321a;--sand:#ffd7a3;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden;background:#4a2216;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#4a2216;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 body{font:16px/1.4 Saira,system-ui,sans-serif;color:#fff}
 [hidden]{display:none!important}
 #app{position:fixed;left:50%;top:50%;overflow:hidden}
+#app.rot{--l:env(safe-area-inset-top,0px);--r:env(safe-area-inset-top,0px);--t:0px;--b:0px}
 #view,#awake{position:absolute;inset:0;width:100%;height:100%;display:block}
 #awake{object-fit:fill}
-button{font:600 17px/1.2 Saira,system-ui,sans-serif;color:#fff;background:var(--deep);border:0;border-radius:8px;min-height:44px;min-width:44px;padding:8px 16px;cursor:pointer}
-button:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+button{font:600 16px/1.2 Saira,system-ui,sans-serif;color:#fff;background:var(--deep);border:0;border-radius:8px;min-height:44px;min-width:44px;padding:8px 16px;cursor:pointer}
+button:active{filter:brightness(1.25)}
+button:focus-visible,.karte:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
 button:disabled{opacity:.75;cursor:default}
-button.go{background:var(--red);font-size:21px;min-height:56px;padding:10px 26px}
+button.go{background:var(--red);font-size:21px;min-height:54px;padding:10px 26px}
+a{color:inherit}
+h1{font:700 44px/1 "Saira Condensed",sans-serif;margin:0;text-shadow:0 2px 12px #000a;text-wrap:balance}
+p{margin:0}
 .num{font-family:"Saira Condensed",Saira,sans-serif;font-variant-numeric:tabular-nums;font-weight:700}
+.st{display:inline-flex;gap:2px;vertical-align:-2px}.st svg,svg.s{width:16px;height:16px;fill:#ffffff40}.st svg.on,svg.s{fill:#ffc53d}
+
 #hud>*{position:absolute;z-index:1}
-#fade{inset:0;background:#1b0a06;opacity:0;pointer-events:none}
-#speed{right:20px;bottom:10px;text-align:right;line-height:.9;text-shadow:0 2px 6px #000a}
+#hud #fade{inset:0;background:#1b0a06;opacity:0;pointer-events:none;z-index:0}
+#speed{right:calc(20px + var(--r));bottom:calc(10px + var(--b));text-align:right;line-height:.9;text-shadow:0 2px 6px #000a;pointer-events:none}
 #speed .num{font-size:60px}
 #speed small{display:block;font-size:15px;line-height:1.35}
-#score{left:16px;top:12px;background:var(--deep);border-radius:8px;padding:6px 14px}
+#score{left:calc(16px + var(--l));top:calc(12px + var(--t));background:var(--deep);border-radius:8px;padding:6px 14px;pointer-events:none}
 #score .num{font-size:30px;line-height:1.1}
 #score small{font-size:14px}
-#tools{right:12px;top:12px;display:flex;gap:8px}
-#way{left:50%;top:22px;width:min(34%,320px);height:6px;margin-left:calc(min(34%,320px)/-2);border-radius:3px;background:#0006}
+#tools{right:calc(12px + var(--r));top:calc(12px + var(--t));display:flex;gap:8px}
+#way{left:50%;top:calc(22px + var(--t));width:min(34%,320px);height:6px;margin-left:calc(min(34%,320px)/-2);border-radius:3px;background:#0006}
 #way i{display:block;height:100%;width:0;border-radius:3px;background:#fff}
-#gauge{left:14px;bottom:12px;width:112px;height:112px}
-#near{left:0;right:0;bottom:14px;text-align:center;font-size:30px;line-height:1;text-shadow:0 2px 8px #000c;color:var(--sand);pointer-events:none}
-#msg{left:0;right:0;top:23%;text-align:center;font:700 44px/1.05 "Saira Condensed",sans-serif;text-shadow:0 2px 10px #000c;padding:0 80px;pointer-events:none}
+#gauge{left:calc(14px + var(--l));bottom:calc(12px + var(--b));width:112px;height:112px;pointer-events:none}
+#near{left:0;right:0;bottom:calc(14px + var(--b));text-align:center;font-size:30px;line-height:1;text-shadow:0 2px 8px #000c;color:var(--sand);pointer-events:none}
+#msg{left:0;right:0;top:23%;text-align:center;font:700 44px/1.05 "Saira Condensed",sans-serif;text-shadow:0 2px 10px #000c;padding:0 80px;pointer-events:none;text-wrap:balance}
 #msg small{display:block;font:600 18px/1.3 Saira,sans-serif;margin-top:6px}
 #lost{left:50%;top:72px;transform:translateX(-50%);background:var(--red);padding:8px 16px;border-radius:8px;font-weight:600;width:max-content;max-width:80%}
-#menu{z-index:1;position:absolute;inset:0;overflow-y:auto;display:grid;gap:16px 36px;padding:22px;align-content:space-between;background:linear-gradient(#35160ecc,#35160e99 26%,#35160e00 44%,#35160ef2 64%)}
-#menu h1{font:700 52px/1 "Saira Condensed",sans-serif;margin:0 0 8px;text-shadow:0 2px 12px #000a}
-#menu p{margin:0;max-width:34em}
-#intro{text-shadow:0 1px 8px #000c}
-#levels{display:flex;gap:6px;margin-top:14px;max-width:340px}
-#stufen{display:flex;gap:6px;margin-top:8px;max-width:340px}#stufen[hidden]{display:none}#stufen button{flex:1;padding:0;font-size:15px;background:var(--deep)}#stufen button[aria-pressed=true]{background:#fff;color:#35160e}
-#levels button{font-size:26px;padding:0 0 3px;width:48px;flex:none}
-#lname{flex:1;background:#fff;color:#35160e;border-radius:8px;text-align:center;font-weight:600;line-height:1.2;display:grid;place-content:center;text-shadow:none}#lname small{font-weight:400;font-size:13px}
-#credit{font-size:13px;opacity:.8;padding-top:8px}#credit a{color:inherit}
-#goal{left:50%;top:38px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap;background:var(--deep);border-radius:8px;padding:3px 12px}
+#goal{left:50%;top:calc(38px + var(--t));transform:translateX(-50%);display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap;background:var(--deep);border-radius:8px;padding:3px 12px;pointer-events:none}
 #goal i{width:0;height:0;border:9px solid transparent;border-bottom:18px solid var(--sand);border-top:0}
-#app.wide #levels{margin-top:10px}#app.wide #acts{margin-top:10px}
-#acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-#note{background:var(--red);border-radius:8px;padding:12px 14px;margin-top:14px!important;text-shadow:none}
+#hud #stick{width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;border:2px solid #ffffff80;background:#35160e40;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#ffffffc0}
+
+#menu{z-index:1;position:absolute;inset:0;padding:calc(12px + var(--t)) calc(18px + var(--r)) calc(12px + var(--b)) calc(18px + var(--l));background:linear-gradient(#35160ecc,#35160e00 24%,#35160e00 38%,#35160ef0 66%)}
+#menu>section{height:100%;display:flex;flex-direction:column;gap:10px}
+#app.wide #menu{background:linear-gradient(90deg,#35160ee6 10%,#35160e00 62%),linear-gradient(#35160e00 45%,#35160ee0 85%)}
+#menu[data-view=settings],#menu[data-view=info]{background:#35160ef2!important}
+.top{display:flex;align-items:center;gap:8px}
+.top b{font:700 25px/1 "Saira Condensed",sans-serif;margin-right:auto;text-shadow:0 2px 8px #000a}
+.top button{display:grid;place-items:center;padding:0 12px}
+.top svg.i{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#menu button:not(.go,.karte,[aria-pressed=true]){background:#5e2a1ce6}
+#app:not(.wide) [data-v=home] .top b{display:none}#app:not(.wide) #summe{margin-right:auto}
+#summe{flex:none;display:flex;align-items:center;gap:6px;font-weight:600;background:var(--deep);border-radius:8px;height:44px;padding:0 12px;white-space:nowrap}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;min-height:0}
+#app.wide .mid{flex-direction:row;align-items:end;justify-content:space-between;gap:24px}
+#brief{text-shadow:0 1px 8px #000c;max-width:30em}#brief p{margin-top:6px}
+#ziele{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:15px}#ziele span{white-space:nowrap}#ziele i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+#acts{display:flex;flex-direction:column;gap:8px;flex:none}
+#stufen{display:flex;gap:4px}#stufen button{flex:1;padding:0 6px;font-size:15px}#stufen button[aria-pressed=true]{background:#fff;color:#35160e}
+#karten{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-18px - var(--r)) 0 calc(-18px - var(--l));padding:4px calc(18px + var(--r)) 4px calc(18px + var(--l));flex:none;scroll-padding:0 90px;touch-action:pan-x}
+#karten::-webkit-scrollbar{display:none}
+.karte{flex:none;width:136px;height:84px;padding:0;border-radius:10px;position:relative;overflow:hidden;background:#35160e center/cover;text-align:left}
+.karte::before{content:"";position:absolute;inset:0;background:linear-gradient(#35160e30 25%,#1b0a06e0 80%)}
+.karte[aria-pressed=true]{box-shadow:0 0 0 3px #fff}
+.karte span{position:absolute;left:9px;right:6px;bottom:6px;font-size:14px;line-height:1.15}
+.karte .st,.karte em{position:absolute;right:7px;top:6px;font-style:normal;font-size:13px;filter:drop-shadow(0 1px 2px #000)}.karte .st svg{fill:#ffffff80;width:14px;height:14px}.karte .st svg.on{fill:#ffc53d}
+.karte em{display:flex;gap:3px;align-items:center}.karte em svg{width:14px;height:14px}
+.box{margin:auto 0;max-width:390px;display:flex;flex-direction:column;gap:12px;text-shadow:0 1px 8px #000c}
+#app:not(.wide) .box{margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#gross{display:flex;gap:6px}#gross svg{width:46px;height:46px;fill:#ffffff38}#gross svg.on{fill:#ffc53d;animation:pop .5s backwards cubic-bezier(.3,1.7,.5,1)}
+#gross svg:nth-child(2){animation-delay:.25s!important}#gross svg:nth-child(3){animation-delay:.5s!important}
+@keyframes pop{from{transform:scale(0)}}
+#neu{background:#fff;color:#35160e;border-radius:8px;padding:6px 12px;font-weight:600;width:fit-content;text-shadow:none}
+.scroll{flex:1;overflow-y:auto;touch-action:pan-y;min-height:0}
 .set{display:grid;grid-template-columns:minmax(0,1fr) 48px 58px 48px;align-items:center;gap:6px;padding:6px 0;border-top:1px solid #fff3}
 .set span small{display:block;font-size:13px;line-height:1.3;opacity:.85}
 .set .num{text-align:center;font-size:24px}
 .set button{background:#ffffff26;font-size:22px;padding:0}
 .set button.wide{grid-column:2/-1;font-size:16px}
-#app.wide #menu{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:stretch;align-items:safe center;padding-block:14px;background:linear-gradient(90deg,#35160e00 30%,#35160eeb 60%),linear-gradient(#35160e00 15%,#35160ecc 60%,#35160ee6)}
-#app.wide .set{padding:4px 0}
-#app.wide #intro{align-self:end}
-@media(max-height:420px){#app.wide #menu h1{font-size:40px;margin-bottom:4px}}
+#app.wide #sets{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}
+#info h2{font:600 17px/1.3 Saira,sans-serif;margin:14px 0 2px}#info h2:first-child{margin-top:0}#info p{max-width:44em;font-size:15px}
+#anzuege{display:flex;flex-wrap:wrap;gap:8px}
+.anzug{width:92px;height:76px;padding:6px;display:grid;justify-items:center;align-content:center;gap:5px;font-size:13px}.anzug[aria-pressed=true]{background:#fff;color:#35160e}
+.anzug i{width:34px;height:34px;border-radius:50%}.anzug[data-zu] i{opacity:.35}.anzug span{display:flex;gap:4px;align-items:center}.anzug svg{width:13px;height:13px}
+#note{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,460px);background:var(--red);border-radius:10px;padding:16px 18px;box-shadow:0 8px 40px #000a}
+#note .row{margin-top:12px}#note button{background:#fff;color:#35160e}#note button+button{background:#0004;color:#fff}
+#laden{position:absolute;inset:0;z-index:5;background:#35160e url(titel.jpg) center/cover;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(26px + var(--b)) calc(26px + var(--l));gap:12px;transition:opacity .6s}
+#laden.weg{opacity:0;pointer-events:none}
+#laden{background-image:linear-gradient(#35160e00 40%,#35160ed0),url(titel.jpg)}
+#app #laden h1{font-size:clamp(52px,11vw,92px)}
+#laden div{height:6px;border-radius:3px;background:#0007;max-width:420px}#laden i{display:block;height:100%;width:0;border-radius:3px;background:#fff}
+#laden p{text-shadow:0 1px 6px #000}
+@media(max-height:350px){#app.wide h1{font-size:36px}.karte{height:72px}#brief p{font-size:15px}}
+@media(prefers-reduced-motion:reduce){#gross svg.on{animation:none}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="stern" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></symbol></svg>
 <div id="app">
   <video id="awake" muted loop playsinline aria-hidden="true"></video>
   <canvas id="view"></canvas>
@@ -80,283 +121,41 @@ button.go{background:var(--red);font-size:21px;min-height:56px;padding:10px 26px
     <div id="score"><div class="num" id="pts">0</div><small id="best"></small></div>
     <div id="way" aria-hidden="true"><i id="done"></i></div>
     <div id="goal" hidden><i id="arrow"></i><span id="aim"></span></div>
-    <div id="tools"><button id="zero">Nullstellen</button><button id="pause">Pause</button></div>
+    <div id="tools"><button id="skip" hidden>Überspringen</button><button id="zero">Nullstellen</button><button id="pause">Pause</button></div>
     <canvas id="gauge" aria-label="Kippanzeige"></canvas>
     <div id="near" class="num"></div>
     <div id="speed"><span class="num" id="kmh">0</span><small>km/h</small><small id="alt"></small></div>
     <div id="msg" role="status"></div>
+    <div id="stick" hidden><i></i></div>
     <div id="lost" role="alert" hidden>Keine Sensordaten, du gleitest geradeaus</div>
   </div>
-  <div id="menu">
-    <div id="intro">
-      <h1 id="head">Schluchtflug</h1>
-      <p id="how"></p>
-      <div id="levels"><button id="prev" aria-label="Vorige Mission">‹</button><div id="lname" aria-live="polite"></div><button id="next" aria-label="Nächste Mission">›</button></div>
-      <div id="stufen" role="group" aria-label="Schwierigkeit" hidden></div>
-      <div id="acts"><button class="go" id="start">Abspringen</button><button id="again" hidden>Neu starten</button></div>
-      <p id="note" role="alert" hidden></p>
-    </div>
-    <div><div id="sets"></div><p id="credit" hidden>Gebäude, Gelände, Luftbilder: <a href="https://www.geodaten.bayern.de">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, bearbeitet. Fassaden sind erzeugt.</p></div>
+  <div id="menu" data-view="home">
+    <section data-v="home">
+      <div class="top"><b>Schluchtflug</b><div id="summe"></div>
+        <button id="b-suit" aria-label="Anzug wählen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5.5 2 12l5 1 2 6 3-3 3 3 2-6 5-1z"/><circle cx="12" cy="4" r="1.6"/></svg></button>
+        <button id="b-set" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+        <button id="b-info" aria-label="Über das Spiel"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7v.1"/></svg></button></div>
+      <div class="mid"><div id="brief"><h1 id="name"></h1><p id="text"></p><p id="ziele"></p></div>
+        <div id="acts"><div id="stufen" role="group" aria-label="Schwierigkeit" hidden></div><button class="go" id="start">Abspringen</button></div></div>
+      <div id="karten" role="group" aria-label="Missionen"></div>
+    </section>
+    <section data-v="pause" hidden><div class="box"><h1>Pause</h1><p id="p-name"></p>
+      <div class="row"><button class="go" id="resume">Weiterfliegen</button><button id="again">Neu starten</button></div>
+      <div class="row"><button id="p-home">Missionen</button><button id="p-set">Einstellungen</button></div></div></section>
+    <section data-v="result" hidden><div class="box"><div id="gross" role="img"></div><h1 id="head"></h1><p id="how"></p><div id="neu" hidden></div>
+      <div class="row"><button class="go" id="r-main"></button><button id="r-two"></button></div>
+      <div class="row"><button id="r-home">Missionen</button><button id="r-share">Teilen</button></div></div></section>
+    <section data-v="suit" hidden><div class="top"><b>Anzug wählen</b><button data-back>Zurück</button></div><div class="box"><div id="anzuege"></div><p id="a-text"></p></div></section>
+    <section data-v="settings" hidden><div class="top"><b>Einstellungen</b><button data-back>Zurück</button></div><div class="scroll" id="sets"></div></section>
+    <section data-v="info" hidden><div class="top"><b>Über das Spiel</b><button data-back>Zurück</button></div><div class="scroll" id="info">
+      <h2>So fliegst du</h2><p>Halte das Handy quer. Nach vorne kippen heißt stürzen, nach hinten abfangen, seitlich legst du dich in die Kurve. Kippst du dabei nach vorne, wird die Kurve enger. Mit „Nullstellen“ wird deine aktuelle Haltung zum Geradeausflug. Ohne Lagesensor steuerst du mit dem Finger oder den Pfeiltasten.</p>
+      <h2>Datenschutz</h2><p>Das Spiel hat keine Konten, keine Werbung, keine Cookies und keine Auswertung. Einstellungen, Medaillen und Bestzeiten bleiben nur auf diesem Gerät. Der Lagesensor wird nur zum Steuern gelesen und nirgendwohin geschickt.<span id="hoster"> Die Seite liegt bei GitHub Pages. GitHub verarbeitet beim Aufruf technische Daten wie die IP-Adresse, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</span></p>
+      <h2>Quellen</h2><p>Gebäude, Gelände und Luftbilder von München: <a href="https://www.geodaten.bayern.de" target="_blank" rel="noopener">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, bearbeitet. Die Fassaden sind erzeugt. Fels und Himmel: Poly Haven. Gras: ambientCG. Bäume: ez-tree. 3D-Technik: three.js. Schrift: Saira.<span id="lizenz"> <a href="LIZENZEN.txt" target="_blank">Alle Lizenzen</a>.</span></p>
+      <h2>Sicherheit</h2><p>Spiel im Sitzen oder an einem freien Platz, nicht im Straßenverkehr. Wingsuit-Fliegen ist in Wirklichkeit lebensgefährlich, dieses Spiel ist keine Anleitung dafür.</p></div></section>
   </div>
+  <div id="note" role="alert" hidden><p id="n-text"></p><div class="row"><button id="n-a"></button><button id="n-b">Schließen</button></div></div>
+  <div id="laden"><h1>Schluchtflug</h1><div><i id="l-bar"></i></div><p id="l-text">Lädt</p></div>
 </div>
-<script type="module">
-import {createScene} from './scene.js';
-import {LEN,FINISH,START,clamp} from './world.js';
-import {fresh,place,step,pilot,STARTS,NEAR} from './flight.js';
-import * as muc from './city.js';
-import * as traum from './traum.js';
-import {createTraum,SIZE as TRAUM} from './traumbild.js';
-import {createCity,SIZES} from './stadt.js';
-{
-const $=i=>document.getElementById(i),RAD=Math.PI/180,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-
-/* ---------- Einstellungen ---------- */
-const cfg={stufe:1,roll:28,pitch:20,invert:false,sound:true,fine:true};
-let best=0,bests={},level=0,city=null,want=0;
-// Level: 0 = Schlucht, dann Sternentor, dann München. G = Regeln der gewählten Mission
-const ALL=[null,traum.M,...muc.MISSIONS],mission=l=>ALL[l],NAMES=ALL.map(m=>m?[m.name,m.up?'Fantasiewelt':'München']:['Schlucht','Punkte nah am Fels']);
-let G=muc;
-try{Object.assign(cfg,JSON.parse(localStorage.getItem('wing.cfg')||'{}'));best=+localStorage.getItem('wing.best')||0;bests=JSON.parse(localStorage.getItem('wing.zeiten')||'{}');const o=+localStorage.getItem('wing.muc');if(o&&!bests.stadion)bests.stadion=o}catch(e){}
-const save=()=>{try{localStorage.setItem('wing.cfg',JSON.stringify(cfg));localStorage.setItem('wing.best',best);localStorage.setItem('wing.zeiten',JSON.stringify(bests))}catch(e){}};
-const SETS=[['roll','In die Kurve legen','Winkel für volle Schräglage',12,45,4],['pitch','Stürzen und Abfangen','Winkel für vollen Sturz',10,34,2]];
-$('sets').innerHTML=SETS.map(([k,n,d])=>`<div class="set"><span>${n}<small>${d}</small></span><button id="${k}-m" aria-label="${n}: kleinerer Winkel">−</button><div class="num" id="${k}-v"></div><button id="${k}-p" aria-label="${n}: größerer Winkel">+</button></div>`).join('')
- +`<div class="set"><span>Stürzen beim Kippen</span><button class="wide" id="inv"></button></div><div class="set"><span>Windgeräusch</span><button class="wide" id="snd"></button></div><div class="set"><span>Grafik</span><button class="wide" id="gfx"></button></div>`;
-let view=null;
-const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
-const showSets=()=>{for(const [k] of SETS)$(k+'-v').textContent=cfg[k]+'°';$('inv').textContent=cfg.invert?'nach hinten':'nach vorne';$('snd').textContent=cfg.sound?'an':'aus';$('gfx').textContent=cfg.fine?'hoch':'sparsam';
-  if(!result)$('how').textContent=mission(level)?.up?traum.M.text:level?mission(level).text+` Zeit: ${clock(mission(level).limit)}. Helle Aufwinde tragen dich hoch.`:`Halte das Handy quer. Nach ${cfg.invert?'hinten':'vorne'} kippen: Sturz und Tempo. Nach ${cfg.invert?'vorne':'hinten'}: abfangen. Seitlich: in die Kurve legen. Nah am Fels gibt es Punkte.`};
-let result=false;
-for(const [k,,,lo,hi,st] of SETS)for(const [s,d] of [['-m',-st],['-p',st]])$(k+s).onclick=()=>{cfg[k]=clamp(cfg[k]+d,lo,hi);showSets();save()};
-$('inv').onclick=()=>{cfg.invert=!cfg.invert;showSets();save()};
-$('gfx').onclick=()=>{cfg.fine=!cfg.fine;view?.setHigh(cfg.fine);showSets();save()};
-$('snd').onclick=()=>{cfg.sound=!cfg.sound;showSets();save()};
-showSets();
-
-/* ---------- Lagesensor ----------
-   Aus den Winkeln wird die Richtung "oben" im Gerät berechnet. Das bleibt auch
-   im Querformat stabil, wo beta und gamma allein springen würden. */
-const tilt={raw:null,last:-1e9,hold:90,roll:0,pitch:0,zr:0,zp:0};
-let listening=false,gotOri=false;
-function feed(x,y,z){
-  const now=performance.now(),r=tilt.raw;
-  if(!r||now-tilt.last>500)tilt.raw=[x,y,z];
-  else{const k=1-Math.exp(-(now-tilt.last)/45);r[0]+=(x-r[0])*k;r[1]+=(y-r[1])*k;r[2]+=(z-r[2])*k}
-  tilt.last=now;
-  const [dx,dy,dz]=tilt.raw,a=tilt.hold*RAD,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
-  const sx=dx*c-dy*s,sy=dx*s+dy*c;
-  tilt.roll=Math.asin(clamp(-sx,-1,1));      // rechts herum gedreht = positiv
-  tilt.pitch=Math.atan2(dz,sy);              // Oberkante nach vorne gekippt = größer
-}
-function listen(){
-  if(listening)return;listening=true;
-  addEventListener('deviceorientation',e=>{if(e.beta===null||e.gamma===null)return;gotOri=true;
-    const b=e.beta*RAD,g=e.gamma*RAD;feed(-Math.cos(b)*Math.sin(g),Math.sin(b),Math.cos(b)*Math.cos(g))});
-  addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(gotOri||!a||a.x===null)return;
-    const n=Math.hypot(a.x,a.y,a.z);if(n>1)feed(a.x/n,a.y/n,a.z/n)});
-}
-const alive=()=>performance.now()-tilt.last<1000;
-function findHold(){ // welche lange Kante ist oben?
-  const land=innerWidth>innerHeight,ang=screen.orientation?screen.orientation.angle:90;
-  if(land&&ang%180===0){tilt.hold=ang;return}
-  const dx=tilt.raw?tilt.raw[0]:0;
-  if(Math.abs(dx)>.25)tilt.hold=dx>0?90:270;else if(land)tilt.hold=ang;
-}
-const setZero=()=>{tilt.zr=tilt.roll;tilt.zp=tilt.pitch};
-
-
-const keys={};
-addEventListener('keydown',e=>{keys[e.key]=1;if(e.key.startsWith('Arrow')&&phase==='run')e.preventDefault()});
-addEventListener('keyup',e=>{keys[e.key]=0});
-let keyMode=false;
-// Liefert Schräglage und Sturz, jeweils -1 bis 1
-function controls(){
-  if(keyMode)return[(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0)];
-  if(!alive())return[0,0];
-  const curve=(v,m)=>{v=clamp(v/m,-1,1);return Math.sign(v)*Math.pow(Math.abs(v),1.25)};
-  return[curve(wrap(tilt.roll-tilt.zr)/RAD,cfg.roll),curve(wrap(tilt.pitch-tilt.zp)/RAD*(cfg.invert?-1:1),cfg.pitch)];
-}
-
-/* ---------- Spielzustand ---------- */
-let phase='menu',began=false,count=0,time=0,pts=0,mult=1,cool=0,falls=0,dead=0,over=0,flash=null,cp=0,auto={},inp=[0,0],nearMin=99;
-const st=place(fresh(),START);
-const fmt=n=>Math.floor(n).toString().replace(/\B(?=(\d{3})+$)/g,'.');
-const say=(t,s,ms)=>{flash={t,s:s||'',end:performance.now()+(ms||1500)}};
-const showBest=()=>{if(level)$('best').textContent=bests[G.M.id]?'Bestzeit '+clock(bests[G.M.id]):'Noch keine Bestzeit';else $('best').textContent=best?'Bestwert '+fmt(best):'Noch kein Bestwert'};showBest();
-function reset(){level?G.place(st):place(st,START);time=pts=falls=dead=over=cp=0;mult=1;flash=null;auto={};result=false;view?.snap()}
-function fly(dt){
-  if(G.M.up&&level)return flyTraum(dt);
-  if(level)return flyMuc(dt);
-  if(dead>0){dead-=dt;if(dead<=0){const[s,h]=STARTS[cp];place(st,s,0,h);auto={};mult=1;view.snap();say('Weiter','',900)}return}
-  step(st,inp[0],inp[1],dt,view.hits);time+=dt;
-  while(cp<STARTS.length-1&&st.s>STARTS[cp+1][0])cp++;
-  if(st.hit){
-    if(st.chute>.5){finish();return}
-    falls++;dead=1.5;mult=1;thud();try{navigator.vibrate?.(120)}catch(e){}
-    say({rock:'Felskontakt',tree:'Baumkontakt',lost:'Zu weit draußen'}[st.hit],'Es geht am letzten Punkt weiter',1500);return}
-  if(st.chute>0){over+=dt;if(over>5)finish();return}
-  if(st.clear<NEAR){mult=Math.min(5,mult+dt*.45);cool=1.4;pts+=(NEAR-st.clear+2)*st.v*.045*Math.floor(mult)*dt;nearMin=st.clear}
-  else{cool-=dt;if(cool<0)mult=1}
-  pts+=st.v*dt*.1;
-  if(st.arch){pts+=750;say('Durch den Bogen','+750 Punkte',1400)}
-}
-// München: Auftrag gegen die Uhr
-function flyMuc(dt){
-  if(dead>0){dead-=dt;if(dead<=0){reset();phase='count';count=3;zeroed=true}return}
-  const c=st.chute;muc.step(st,inp[0],inp[1],dt);time+=dt;
-  if(st.note){const n=muc.target(st).name,all=st.stage>=muc.M.steps.length,to=all?'Jetzt landen: '+n:'Weiter: '+n;if(st.note==='miss'){time+=5;say('Ring verfehlt','5 Sekunden Strafe. '+to,1600)}else{ping(all);say(st.note==='ring'?'Durch den Ring':'Geschafft',to,1400)}}
-  if(st.chute>0&&!c)say('Schirm offen','Seitlich drehen, nach hinten bremsen, nach vorne schneller sinken',3500);
-  if(st.hit){dead=1.6;thud();try{navigator.vibrate?.(120)}catch(e){}say({haus:'Aufgeprallt',tree:'Baumkontakt',lost:'Zu weit weg'}[st.hit],'Zurück zum Absprung',1600);return}
-  if(st.done||time>=muc.M.limit)endMuc();
-}
-// Sternentor: Tore, Absturz kostet Zeit, weiter geht es am letzten Tor
-let combo=0;
-function flyTraum(dt){
-  if(dead>0){dead-=dt;time+=dt;if(dead<=0){traum.respawn(st);view.snap();say('Weiter','',700)}return}
-  const c=st.chute;traum.step(st,inp[0],inp[1],dt);if(!st.chute)time+=dt;
-  if(st.note==='ring'){combo++;ping(st.chute>0,Math.min(12,combo-1))}else if(st.note==='miss'){combo=0;const m=traum.S.miss;time+=m;say('Tor verfehlt',m===1?'1 Sekunde Strafe':m+' Sekunden Strafe',1100)}
-  if(st.chute>0&&!c)say('Sternentor erreicht','',2500);
-  if(st.hit){dead=1.3;falls++;combo=0;thud();try{navigator.vibrate?.(120)}catch(e){}say({haus:'Aufgeprallt',lava:'In die Lava gestürzt',wasser:'Ins Wasser gestürzt',lost:'Vom Weg abgekommen'}[st.hit],traum.S.back?'Drei Tore zurück':'Weiter am letzten Tor',1300);return}
-  if(st.done)endTraum();
-}
-function endTraum(){const M=traum.M,old=bests[M.id],rec=!old||time<old,n=traum.GATES.length;if(rec){bests[M.id]=time;save();showBest()}
-  const k=time<=M.gold?0:time<=M.silber?1:time<=M.bronze?2:3,next=[0,M.gold,M.silber,M.bronze][k];
-  result=true;pause();$('head').textContent=['Gold','Silber','Bronze','Geschafft'][k]+', '+traum.S.name;
-  $('how').textContent=`${clock(time)} Minuten, ${st.hitN} von ${n} Toren, ${falls===0?'ohne Absturz':falls===1?'ein Absturz':falls+' Abstürze'}. ${rec?'Neue Bestzeit.':'Bestzeit: '+clock(old)+'.'}${k?` ${['','Gold','Silber','Bronze'][k]} gibt es ab ${clock(next)}.`:''}`;
-  $('start').textContent='Nochmal fliegen';$('again').hidden=true}
-function endMuc(){const good=st.done==='ziel',d=Math.hypot(st.x-muc.M.goal.x,st.z-muc.M.goal.z),old=bests[muc.M.id],rec=good&&(!old||time<old);if(rec){bests[muc.M.id]=time;save();showBest()}
-  result=true;pause();$('head').textContent=good?'Gelandet':st.done?'Daneben gelandet':'Zeit abgelaufen';
-  $('how').textContent=good?`${clock(time)} Minuten, ${Math.round(d)} m neben der Zielmitte. ${rec?'Neue Bestzeit.':'Bestzeit: '+clock(old)+'.'}`:st.done?`Du warst ${Math.round(d)} m von der Zielmitte entfernt. Der Schirm öffnet sich, sobald du tief genug am Ziel bist.`:`Du hattest ${clock(muc.M.limit)} Minuten. Nach vorne kippen macht schneller, die Aufwinde bringen die Höhe zurück.`;
-  $('start').textContent='Nochmal fliegen';$('again').hidden=true}
-let zeroed=false;
-function finish(){const rec=pts>best;if(rec){best=pts;save();showBest()}
-  result=true;pause();$('head').textContent=fmt(pts)+' Punkte';const t=Math.round(time);$('how').textContent=`${rec?'Neuer Bestwert. ':'Bestwert: '+fmt(best)+'. '}Flugzeit ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}, ${falls===0?'ohne Absturz':falls===1?'ein Absturz':falls+' Abstürze'}.`;
-  $('start').textContent='Nochmal fliegen';$('again').hidden=true}
-
-/* ---------- Anzeigen ---------- */
-const gg=(()=>{const c=$('gauge'),r=Math.min(3,devicePixelRatio||1);c.width=c.height=112*r;const g=c.getContext('2d');g.scale(r,r);return g})();
-const set=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t};
-function hud(now){
-  set('kmh',String(Math.round(st.v*3.6)));const T=level&&G.M.up;set('alt',T?st.stage+' von '+traum.GATES.length+' Toren':Math.max(0,Math.round(st.h))+' m über Grund');set('pts',T?clock(time):level?clock(Math.max(0,muc.M.limit-time)):fmt(pts));$('goal').hidden=!level;if(level){const t=G.target(st),dx=t.x-st.x,dz=t.z-st.z,a=wrap(Math.atan2(dx,-dz)-st.dir);set('aim',t.name+' '+Math.round(Math.hypot(dx,dz)/10)*10+' m');$('arrow').style.transform=`rotate(${a}rad)`}
-  $('done').style.width=clamp(T?st.s/traum.LEN*100:level?100-time/muc.M.limit*100:(st.s-START)/(FINISH-START)*100,0,100)+'%';
-  set('near',phase==='run'&&!dead&&!st.chute&&st.clear<NEAR?Math.max(1,Math.round(st.clear))+' m'+(!level&&mult>=2?'  ×'+Math.floor(mult):''):'');
-  $('fade').style.opacity=dead>0?clamp((1.5-dead)*1.6,0,1)*(dead<.12?dead/.12:1)*.9:0;
-  // Kippanzeige: Linie = Schräglage, Punkt = Neigung. Oben Sturz, unten Abfangen
-  const g=gg,c=phase==='count'?[0,0]:controls();g.clearRect(0,0,112,112);g.fillStyle='#35160ee0';g.beginPath();g.arc(56,56,54,0,7);g.fill();
-  g.fillStyle='#fff';g.font='600 13px Saira,sans-serif';g.textAlign='center';g.fillText('Sturz',56,20);g.fillText('Abfangen',56,100);
-  g.fillStyle='#ffffff2e';g.beginPath();g.arc(56,56,5,0,7);g.fill();
-  g.save();g.translate(56,56-c[1]*28);g.rotate(c[0]*1.1);g.strokeStyle=c[1]>.15?'#ffd7a3':'#fff';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(-30,4);g.lineTo(0,-3);g.lineTo(30,4);g.stroke();g.restore();
-  $('lost').hidden=keyMode||alive();
-  let t='',s='';
-  if(phase==='count'){t=count>0?String(Math.ceil(count)):'';s=keyMode?'Steuerung mit den Pfeiltasten':'Halte das Handy quer und so, wie du geradeaus fliegen willst';
-    if(!keyMode&&tilt.raw&&Math.abs(tilt.raw[1])>.75){t='Handy quer halten';s='Dann übernimmst du'}}
-  else if(!level&&st.chute>0&&!dead){t='Geschafft';s='Der Schirm ist offen'}
-  else if(flash&&now<flash.end){t=flash.t;s=flash.s}
-  const key=t+'|'+s;if($('msg').dataset.k!==key){$('msg').dataset.k=key;$('msg').textContent=t;if(s){const e=document.createElement('small');e.textContent=s;$('msg').append(e)}}
-}
-
-/* ---------- Ton: Wind aus gefiltertem Rauschen ---------- */
-let au=null;
-function audio(){if(au){au.c.resume();return}try{const c=new AudioContext(),b=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const mk=(type,f,q)=>{const s=c.createBufferSource(),l=c.createBiquadFilter(),g=c.createGain();s.buffer=b;s.loop=true;l.type=type;l.frequency.value=f;l.Q.value=q;g.gain.value=0;s.connect(l);l.connect(g);g.connect(c.destination);s.start(0,Math.random()*2);return{l,g}};
-  au={c,low:mk('lowpass',300,.5),hiss:mk('bandpass',1400,.7),rush:mk('bandpass',500,1.2)}}catch(e){}}
-function wind(){if(!au)return;const t=au.c.currentTime,on=phase!=='menu'&&!dead&&cfg.sound?1:0,k=clamp((st.v-15)/55,0,1.2),n=clamp(1-st.clear/NEAR,0,1);
-  au.low.l.frequency.setTargetAtTime(180+k*620,t,.08);au.low.g.gain.setTargetAtTime(on*(.05+k*.32),t,.1);au.hiss.l.frequency.setTargetAtTime(800+k*2200,t,.08);au.hiss.g.gain.setTargetAtTime(on*k*k*.16,t,.1);au.rush.g.gain.setTargetAtTime(on*n*(.1+k*.35),t,.05)}
-function ping(last,up=0){if(!au||!cfg.sound)return;const c=au.c,t=c.currentTime;[660,last?990:880].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f*2**([0,2,4,7,9,12,14,16,19,21,24,26,28][up]/24);g.gain.setValueAtTime(0,t+i*.09);g.gain.linearRampToValueAtTime(.14,t+i*.09+.01);g.gain.exponentialRampToValueAtTime(.001,t+i*.09+.3);o.connect(g);g.connect(c.destination);o.start(t+i*.09);o.stop(t+i*.09+.32)})}
-function thud(){if(!au||!cfg.sound)return;const c=au.c,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(35,t+.3);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(c.destination);o.start();o.stop(t+.5)}
-
-/* ---------- Ablauf ---------- */
-function layout(){ // im Hochformat wird das Spiel selbst gedreht, so stört die Displaydrehung nicht
-  const W=innerWidth,H=innerHeight,rot=began&&H>W?(tilt.hold===270?-90:90):0,w=rot?H:W,h=rot?W:H,a=$('app');
-  a.style.width=w+'px';a.style.height=h+'px';a.style.transform=`translate(-50%,-50%) rotate(${rot}deg)`;
-  a.classList.toggle('wide',w>h*1.15);view?.resize(w,h);
-}
-addEventListener('resize',layout);
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
-let lock=null;
-async function stayAwake(){
-  try{lock=await navigator.wakeLock.request('screen');return}catch(e){}
-  try{const v=$('awake');if(!v.src)v.src=AWAKE;await v.play()}catch(e){}
-}
-const note=t=>{$('note').textContent=t;$('note').hidden=!t};
-const HILFE='Es kommen keine Sensordaten an. Öffne die Seite auf dem Handy direkt in Chrome oder Safari, nicht in der Vorschau einer anderen App. Fragt der Browser nach Bewegungsdaten, erlaube den Zugriff. In Chrome findest du die Bewegungssensoren unter Einstellungen, Website-Einstellungen.';
-let busy=false;
-async function go(){
-  if(busy||!view)return;if(want!==level)return load();busy=true;note('');audio();const label=$('start').textContent;$('start').textContent='Sensor wird geprüft';
-  try{
-    if(!alive()&&!keyMode){
-      try{if(window.DeviceMotionEvent?.requestPermission)await DeviceMotionEvent.requestPermission()}catch(e){}
-      listen();
-      for(let i=0;i<20&&!alive();i++)await wait(100);
-      if(!alive()){
-        if(matchMedia('(pointer:fine)').matches){keyMode=true}
-        else{note(HILFE);return}
-      }
-    }
-    try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
-    try{await screen.orientation.lock('landscape')}catch(e){}
-    stayAwake();
-    if(!began||result)reset();
-    began=true;phase='count';count=3;auto={};findHold();view.snap();$('menu').hidden=true;$('hud').hidden=false;layout();
-  }finally{busy=false;if(phase==='menu')$('start').textContent=label}
-}
-function pause(){if(phase==='menu')return;phase='menu';$('hud').hidden=true;$('menu').hidden=false;$('head').textContent='Pause';$('start').textContent='Weiterfliegen';$('again').hidden=false;showSets();stufen();
-  try{lock?.release();lock=null;$('awake').pause()}catch(e){}}
-$('start').onclick=go;
-$('again').onclick=()=>{reset();go()};
-$('pause').onclick=pause;
-$('zero').onclick=()=>{setZero();say('Nullstellung gesetzt','Diese Haltung ist jetzt geradeaus')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-
-// Mission wählen: 0 = Schlucht, ab 1 München. Ein Gebiet wird erst auf Knopfdruck geladen, weil es groß ist
-function label(){$('lname').innerHTML=`<span>${NAMES[want][0]}</span><small>${NAMES[want][1]}, ${want+1} von ${NAMES.length}</small>`;const m=mission(want);
-  $('start').textContent=want===level?'Abspringen':m.up?`Fantasiewelt laden (${Math.round(TRAUM/1000)} MB)`:`${m.region==='alt'?'Altstadt':'Olympiapark'} laden (${Math.round(Object.values(SIZES[m.region]).reduce((a,b)=>a+b)/1000)} MB)`}
-// Schwierigkeit der Fantasiewelt, nur vor dem Absprung wählbar
-traum.setStufe(cfg.stufe);
-$('stufen').innerHTML=traum.STUFEN.map(s=>`<button>${s.name}</button>`).join('');
-function stufen(){$('stufen').hidden=!mission(want)?.up||began&&!result;[...$('stufen').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===cfg.stufe))}
-[...$('stufen').children].forEach((b,i)=>b.onclick=()=>{if(busy||i===cfg.stufe)return;cfg.stufe=i;traum.setStufe(i);save();if(view)choose(want)});
-function apply(l){const m=mission(l);level=want=l;G=m?.up?traum:muc;if(m){if(!m.up)muc.setMission(m);city.setup()}view.setLevel(m?city:null);began=false;phase='menu';reset();$('credit').hidden=!m||!!m.up;showBest();layout()}
-function choose(l){
-  if(busy||!view)return;want=(l+NAMES.length)%NAMES.length;result=false;note('');$('again').hidden=true;const m=mission(want);
-  if(!m||city?.region===m.region)apply(want);
-  $('head').textContent=m?m.name:'Schluchtflug';const l0=level;level=want;showSets();level=l0;label();stufen();
-}
-async function load(){
-  if(busy)return;busy=true;note('');const b=$('start'),l=want,m=mission(l);b.disabled=$('prev').disabled=$('next').disabled=true;
-  try{if(city){if(level)apply(0);const c=city;city=null;c.dispose()}want=l;
-    city=await(m.up?createTraum(view,p=>{b.textContent=p<1?'Lädt '+Math.round(p*100)+' %':'Welt wird aufgebaut'}):createCity(view,m.region,p=>{b.textContent=p<1?'Lädt '+Math.round(p*100)+' %':'Stadt wird aufgebaut'}));apply(l);showSets();stufen();
-  }catch(e){console.error(e);note('Die Welt konnte nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal.')}
-  finally{busy=false;b.disabled=$('prev').disabled=$('next').disabled=false;label()}
-}
-$('prev').onclick=()=>choose(want-1);$('next').onclick=()=>choose(want+1);
-
-let last=performance.now();
-function frame(now){
-  requestAnimationFrame(frame);
-  tick(Math.min(.1,Math.max(0,(now-last)/1000)),now);last=now;
-}
-function tick(dt,now){
-  const n=Math.ceil(dt/.017)||1;
-  if(phase==='count'){
-    const h=tilt.hold;findHold();if(h!==tilt.hold)layout();
-    const upright=!keyMode&&tilt.raw&&Math.abs(tilt.raw[1])>.75,wait=upright||(!keyMode&&!alive());
-    if(wait)count=3;else{count-=dt;
-      // Der Anflug läuft von selbst, bei null übernimmst du
-      if(level){}else if(!dead&&!st.chute)for(let i=0;i<n;i++){const[a,b]=pilot(st,auto);step(st,a,b,dt/n,view.hits);if(st.hit){place(st,...[STARTS[cp][0],0,STARTS[cp][1]]);auto={};view.snap()}}}
-    if(count<=0){if(!zeroed)setZero();zeroed=false;phase='run';level?say('Los!',G.M.up?'Triff jedes Tor':'Erstes Ziel: '+muc.target(st).name,1600):say('Du fliegst','',900)}
-  }
-  else if(phase==='run'){const c=controls();inp=c;for(let i=0;i<n&&phase==='run';i++)fly(dt/n)}
-  else if(!began&&level){for(let i=0;i<n;i++){const[a,b]=G.pilot(st,auto);G.step(st,a,b,dt/n);if(st.hit||st.done||st.chute){G.place(st);auto={}}}}
-  else if(!began){for(let i=0;i<n;i++){const[a,b]=pilot(st,auto);step(st,a,b,dt/n,view.hits);if(st.hit||st.chute>0){place(st,START);auto={}}}}
-  view.draw(st,phase==='menu'&&began||level&&phase==='count'?0:dt,began&&!result?'run':'menu');if(phase==='run')view.tune(dt);if(phase!=='menu')hud(now);wind();
-}
-const AWAKE='data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAASqEU2bdLlNu4tTq4QVSalmU6yBbk27i1OrhBZUrmtTrIGTTbuLU6uEH0O2dVOsgdRNu4xTq4QcU7trU6yCBJjsrgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmoCrXsYMPQkBEiYREr3zNTYCGQ2hyb21lV0GGQ2hyb21lFlSua7yuuteBAXPFh0qqKTXsDN+DgQFV7oEBhoVWX1ZQOOCdsIEguoEgU8CBAVWwkFWxgQFVuYECVbqBDVW7gQEfQ7Z1AQAAAAAAA7jngQCg0qGlgQAAAFACAJ0BKiAAIAAABwiFhYiZhIgBJBAAPIeeTgD+/7qRQHWhqKam7oEBpaFQAgCdASogACAAAAcIhYWImYSIASQQADyHnk4A/v+6gwCgu6GagQBjANEBAAAQCSAAwADyv6BgAHzA/v+6/0B1oZmml+6BAaWS0QEAABAJIADAAMLBf6AAQ4AA+4EAoLuhmoEAyADRAQAAEAkgAMAA8r+gYAB8wP7/upFAdaGZppfugQGlktEBAAAQCSAAwADCwX+gAEOAAPuBY6C7oZqBASwA0QEAABAJIADAAPK/oGAAfMD+/7r/QHWhmaaX7oEBpZLRAQAAEAkgAMAAwsF/oABDgAD7gcigvKGagQGQANEBAAAQCSAAwADyv6BgAHzA/v+6kUB1oZmml+6BAaWS0QEAABAJIADAAMLBf6AAQ4AA+4IBLKC8oZqBAfUA0QEAABAJIADAAPK/oGAAfMD+/7r/QHWhmaaX7oEBpZLRAQAAEAkgAMAAwsF/oABDgAD7ggGQoLyhmoECWQDRAQAAEAkgAMAA8r+gYAB8wP7/upFAdaGZppfugQGlktEBAAAQCSAAwADCwX+gAEOAAPuCAfWgvKGagQK9ANEBAAAQCSCjAAPK/oGAAfMA/v+6/0B1oZmml+6BAaWS0QEAABAJIKMAAwsF/oABDgAA+4ICWaC8oZqBAyIA0QEAABAJIADAAPK/oGAAfMD+/7qRQHWhmaaX7oEBpZLRAQAAEAkgAMAAwsF/oABDgAD7ggK9oLyhmoEDhgDRAQAAEAkgAMAA8r+gYAB8wP7/uv9AdaGZppfugQGlktEBAAAQCSAAwADCwX+gAEOAAPuCAyKgvKGagQPqANEBAAAQCSAAwADyv6BgAHzA/v+6kUB1oZmml+6BAaWS0QEAABAJIADAAMLBf6AAQ4AA+4IDhqC8oZqBBE8A0QEAABAJIADAAPK/oGAAfMD+/7r/QHWhmaaX7oEBpZLRAQAAEAkgAMAAwsF/oABDgAD7ggPqoLyhmoEEswDRAQAAEAkgAMAA8r+gYAB8wP7/upFAdaGZppfugQGlktEBAAAQCSAAwADCwX+gAEOAAPuCBE+gvKGagQUXANEBAAAQCSAAwADyv6BgAHzA/v+6/0B1oZmml+6BAaWS0QEAABAJIADAAMLBf6AAQ4AA+4IEs6C8oZqBBXsA0QEAABAJIKMAA8r+gYAB8wD+/7qRQHWhmaaX7oEBpZLRAQAAEAkgAMAAwsF/oABDgAD7ggUXHFO7a427i7OBALeG94EB8YHU';
-layout();
-$('start').disabled=true;label();$('start').textContent='Lädt';
-createScene({canvas:$('view'),progress:p=>{$('start').textContent=p<1?'Lädt '+Math.round(p*100)+' %':'Schlucht wird aufgebaut'}}).then(v=>{
-  view=v;v.setHigh(cfg.fine);layout();last=performance.now();requestAnimationFrame(frame);$('start').disabled=false;label();
-}).catch(e=>{console.error(e);$('start').textContent='Nicht geladen';note('Die Grafik konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.')});
-}
-</script>
+<script type="module" src="spiel.js"></script>
 </body>
 </html>

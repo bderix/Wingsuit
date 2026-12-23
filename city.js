@@ -5,21 +5,22 @@ import {fresh,move} from './flight.js';
 export const REGIONS={muc:{x0:-1400,z0:-1100,far:[-4200,-3100]},alt:{x0:-1500,z0:-1000,far:[-4000,-4000]}};
 /* Eine Mission: Start auf einem Dach, dann path der Reihe nach, dann das Ziel.
    path: ['L',x,z] Aufwind, ['R',x,z,Höhe] Ring, ['P',x,z,Umkreis,Name,Seite] Ort anfliegen (mit Seite: erst dahinter gilt er)
-   goal: Umkreis r in Metern oder oval = Innenraum des Olympiastadions. limit in Sekunden. */
+   goal: Umkreis r in Metern oder oval = Innenraum des Olympiastadions. limit in Sekunden.
+   art: was die Medaillen misst (zeit in Sekunden, abstand zur Zielmitte in Metern), darunter die Grenzen */
 export const MISSIONS=[
- {id:'stadion',name:'Olympiastadion',region:'muc',limit:120,start:{x:-1111,z:-167,roof:[-1135,-164],dir:1.52},
+ {id:'stadion',name:'Olympiastadion',region:'muc',limit:150,art:'zeit',gold:112,silber:126,bronze:150,start:{x:-1111,z:-167,roof:[-1135,-164],dir:1.52},
   text:'Spring vom Uptown-Hochhaus, flieg um den Olympiaturm und lande im Olympiastadion.',
   path:[['L',-740,-120],['L',-330,-50],['L',60,-160],['L',440,-150],['P',450,61,330,'Olympiaturm',[1,0]],['L',660,50],['L',440,270],['L',180,330]],goal:{x:-82,z:216,name:'Olympiastadion',oval:true}},
- {id:'ringe',name:'Ringflug',region:'muc',limit:160,start:{x:462,z:88,h:185,dir:2.9},
+ {id:'ringe',name:'Ringflug',region:'muc',limit:190,art:'zeit',gold:134,silber:156,bronze:190,start:{x:462,z:88,h:185,dir:2.9},
   text:'Spring vom Olympiaturm, flieg durch alle Ringe und lande auf dem Olympiaberg.',
   path:[['R',500,270,140],['L',395,440],['R',180,480,110],['R',-20,420,95],['L',-230,330],['R',-330,110,120],['R',-200,-90,95],['L',20,-190],['R',250,-190,110],['R',460,-190,80],['L',625,-180],['R',735,90,92],['L',690,275],['L',500,480]],goal:{x:0,z:0,name:'Olympiaberg',r:25,peak:[400,560]}},
- {id:'punkt',name:'Punktlandung',region:'muc',limit:60,start:{x:832,z:-190,roof:[860,-217],dir:3.9},
+ {id:'punkt',name:'Punktlandung',region:'muc',limit:75,art:'abstand',gold:2,silber:5,bronze:11,start:{x:832,z:-190,roof:[860,-217],dir:3.9},
   text:'Spring vom BMW-Hochhaus und lande genau in der Zielscheibe am Olympiasee.',
   path:[['L',660,60]],goal:{x:401,z:332,name:'Zielscheibe',r:11}},
- {id:'altstadt',name:'Altstadtrunde',region:'alt',limit:170,start:{x:-150,z:80,roof:[-117,92],dir:-1.0},
+ {id:'altstadt',name:'Altstadtrunde',region:'alt',limit:200,art:'zeit',gold:142,silber:165,bronze:200,start:{x:-150,z:80,roof:[-117,92],dir:-1.0},
   text:'Spring von der Frauenkirche, flieg über Königsplatz, Theatinerkirche und Isartor und lande auf dem Marienplatz.',
   path:[['L',-330,-130],['L',-540,-420],['P',-683,-675,130,'Königsplatz'],['L',-420,-700],['L',-110,-520],['P',150,-308,120,'Theatinerkirche'],['L',330,-120],['L',520,190],['P',590,458,120,'Isartor'],['L',370,500]],goal:{x:104,z:239,name:'Marienplatz',r:22}},
- {id:'altringe',name:'Altstadt-Ringe',region:'alt',limit:170,start:{x:100,z:325,roof:[145,322],dir:-1.75},
+ {id:'altringe',name:'Altstadt-Ringe',region:'alt',limit:200,art:'zeit',gold:132,silber:158,bronze:200,start:{x:100,z:325,roof:[145,322],dir:-1.75},
   text:'Spring vom Alten Peter, flieg durch die Ringe über der Altstadt und lande im Englischen Garten.',
   path:[['L',-30,358],['R',-220,400,110],['L',-400,385],['R',-540,260,120],['R',-615,50,95],['L',-560,-160],['R',-360,-330,115],['R',-110,-340,90],['L',90,-270],['R',290,-170,105],['L',440,-200],['R',590,-330,110],['L',670,-480],['R',760,-660,115]],goal:{x:925,z:-895,name:'Englischer Garten',r:30}}];
 const LT=185; // so hoch über Grund tragen die Aufwinde
