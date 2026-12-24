@@ -25,6 +25,7 @@ export const MISSIONS=[
   path:[['L',-30,358],['R',-220,400,110],['L',-400,385],['R',-540,260,120],['R',-615,50,95],['L',-560,-160],['R',-360,-330,115],['R',-110,-340,90],['L',90,-270],['R',290,-170,105],['L',440,-200],['R',590,-330,110],['L',670,-480],['R',760,-660,115]],goal:{x:925,z:-895,name:'Englischer Garten',r:30}}];
 const LT=185; // so hoch über Grund tragen die Aufwinde
 let gr=null,ob=null,B=null,buckets=new Map();
+export const ZEIGE={orte:true}; // Einstellung: Namen von Gebäuden und Plätzen
 export let M=MISSIONS[0]; // die gewählte Mission
 export const setData=(region,ground,obst,trees)=>{B=REGIONS[region];gr=ground;ob=obst;buckets=new Map();for(const t of trees){const k=Math.floor(t[0]/30)*1000+Math.floor(t[2]/30);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(t)}};
 export function ground(x,z){const u=clamp((x-B.x0)/10,0,299.999),v=clamp((z-B.z0)/10,0,199.999),i=u|0,j=v|0,f=u-i,g=v-j,k=j*301+i;return ((gr[k]*(1-f)+gr[k+1]*f)*(1-g)+(gr[k+301]*(1-f)+gr[k+302]*f)*g)/100}

@@ -1,6 +1,7 @@
 // Grafik für München: Luftbilder, Gebäude, Bäume, Zeltdach-Masten, Aufwinde, Ringe, Ziel.
 // Daten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet (werkzeuge/stadt_nah.py, stadt_fern.py)
 import {REGIONS,M,ground,top,setData} from './city.js';
+import {createSchilder} from './schilder.js';
 export const SIZES={muc:{'nah.json':4029,'fern.json':280,'hoehe.png':126,'fern.jpg':1138,'00f.jpg':381,'00h.jpg':2185,'01f.jpg':405,'01h.jpg':2253,'10f.jpg':360,'10h.jpg':2076,'11f.jpg':329,'11h.jpg':1854,'20f.jpg':420,'20h.jpg':2377,'21f.jpg':400,'21h.jpg':2188},
   alt:{'nah.json':11114,'fern.json':280,'hoehe.png':277,'fern.jpg':1164,'00f.jpg':421,'00h.jpg':2351,'01f.jpg':433,'01h.jpg':2333,'10f.jpg':420,'10h.jpg':2258,'11f.jpg':456,'11h.jpg':2431,'20f.jpg':408,'20h.jpg':2279,'21f.jpg':409,'21h.jpg':2242}}; // kB
 export async function createCity(view,region,progress){
@@ -92,6 +93,8 @@ export async function createCity(view,region,progress){
     for(const [i,j,h] of [[1369,1222,56],[1408,1380,57]]){const [x,z]=w(i,j),g=ground(x,z),m=new THREE.Mesh(new THREE.CylinderGeometry(.6,1.2,h,8),steel),k=new THREE.Mesh(new THREE.BoxGeometry(9,5,1.4),steel);m.position.set(x,g+h/2,z);k.position.set(x,g+h,z);k.rotation.y=Math.atan2(ZIEL.x-x,ZIEL.z-z);group.add(m,k)}
     group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(L),new THREE.LineBasicMaterial({color:'#b9bdbd',transparent:true,opacity:.75})))}
 
+  const schilder=createSchilder(view,region,group);
+
   /* ---------- Aufwinde, Ringe und Zielmarke der gewählten Mission ---------- */
   const glow={blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,side:THREE.DoubleSide};let play=null,rings=[],beam=null;
   const free=o=>o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});
@@ -108,7 +111,7 @@ export async function createCity(view,region,progress){
     [0,1,2,3].forEach(k=>{const N=48,g=new THREE.RingGeometry(R*(k?.2+.267*(k-1):0),R*(.2+.267*k),N,6);g.rotateX(-Math.PI/2);const q=g.attributes.position;for(let i=0;i<q.count;i++)q.setY(i,ground(G.x+q.getX(i),G.z+q.getZ(i))-y+.3);goal.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:k%2?'#d8321a':'#fff',transparent:true,opacity:R>14?.62:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-40})))});
     beam=new THREE.Mesh(new THREE.CylinderGeometry(R,R,260,40,1,true),new THREE.ShaderMaterial({...glow,vertexShader:'varying float u;void main(){u=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float u;void main(){gl_FragColor=vec4(1.,.25,.12,.42*(1.-u)*(1.-u));}'}));beam.position.y=130;goal.add(beam);play.add(goal);
   }
-  return{group,sun,region,setup,setHigh(v){tg.instanceCount=v?tl.length:Math.floor(tl.length*.4);fg.instanceCount=v?12000:5500},
-    update(st,now){if(!beam)return;beam.visible=!(st.chute>0&&st.h<14);for(const o of rings){const d=o.userData.i-(st.stage||0);o.visible=d>=0;o.material.color.set(d?'#ffffff':'#ff4a26');o.children[0].visible=!d;o.material.opacity=d?.6:1;o.scale.setScalar(d?1:1+.03*Math.sin(now*5))}},
-    dispose(){const keep=new Set([treeMat]);group.traverse(m=>{if(m.geometry&&m.geometry!==quad)m.geometry.dispose();if(m.material&&!keep.has(m.material))m.material.dispose()});for(const t of [...T,...tH,tF])t.dispose()}};
+  return{group,sun,region,schilder,setup,setHigh(v){tg.instanceCount=v?tl.length:Math.floor(tl.length*.4);fg.instanceCount=v?12000:5500},
+    update(st,now,{cam}){schilder.update(cam,now);if(!beam)return;beam.visible=!(st.chute>0&&st.h<14);for(const o of rings){const d=o.userData.i-(st.stage||0);o.visible=d>=0;o.material.color.set(d?'#ffffff':'#ff4a26');o.children[0].visible=!d;o.material.opacity=d?.6:1;o.scale.setScalar(d?1:1+.03*Math.sin(now*5))}},
+    dispose(){schilder.dispose();const keep=new Set([treeMat]);group.traverse(m=>{if(m.geometry&&m.geometry!==quad)m.geometry.dispose();if(m.material&&!keep.has(m.material))m.material.dispose()});for(const t of [...T,...tH,tF])t.dispose()}};
 }

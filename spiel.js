@@ -26,11 +26,11 @@ const ANZUEGE=[['Rot',null,'#d8321a',0],['Blau',[.02,.16,.62],'#2a6fe0',3],['Gr�
 const MAXST=36; // 1 Schlucht + 2 Alpen + 5 München + 4 Stufen, je 3 Sterne
 
 /* ---------- Einstellungen und Spielstand ---------- */
-const cfg={stufe:1,roll:28,pitch:20,invert:false,sound:true,musik:true,fine:true,finger:false,gipfel:true,strecke:true,fakten:true,schule:false,anzug:0};
+const cfg={stufe:1,roll:28,pitch:20,invert:false,sound:true,musik:true,fine:true,finger:false,gipfel:true,strecke:true,fakten:true,orte:true,schule:false,anzug:0};
 let bests={},level=0,city=null,want=0;
 let mis=null,G=muc; // gewählte Mission (null = Schlucht oder Flugschule) und ihre Regeln
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('wing.cfg')||'{}'));bests=JSON.parse(localStorage.getItem('wing.zeiten')||'{}');const o=+localStorage.getItem('wing.best');if(o&&!bests.schlucht)bests.schlucht=o}catch(e){}
-const zeigen=()=>{alpen.ZEIGE.gipfel=cfg.gipfel;alpen.ZEIGE.strecke=cfg.strecke};zeigen();
+const zeigen=()=>{alpen.ZEIGE.gipfel=cfg.gipfel;alpen.ZEIGE.strecke=cfg.strecke;muc.ZEIGE.orte=cfg.orte};zeigen();
 const save=()=>{zeigen();try{localStorage.setItem('wing.cfg',JSON.stringify(cfg));localStorage.setItem('wing.zeiten',JSON.stringify(bests))}catch(e){}};
 const ton=createTon(cfg);
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
@@ -49,7 +49,7 @@ function eintragen(v){const r=regel(level),k=key(r),old=bests[k],vor=summe(),rec
 /* ---------- Einstellungen ---------- */
 let view=null;$('netz').hidden=!rang.ONLINE;
 const SETS=[['roll','In die Kurve legen','Winkel für volle Schräglage',12,45,4],['pitch','Stürzen und Abfangen','Winkel für vollen Sturz',10,34,2]];
-const WAHL=[['finger','Steuerung',()=>cfg.finger?'mit dem Finger':'durch Kippen'],['invert','Stürzen beim Kippen',()=>cfg.invert?'nach hinten':'nach vorne'],['musik','Musik',()=>cfg.musik?'an':'aus'],['sound','Wind und Klänge',()=>cfg.sound?'an':'aus'],['fine','Grafik',()=>cfg.fine?'hoch':'sparsam'],['gipfel','Gipfelnamen in den Alpen',()=>cfg.gipfel?'an':'aus'],['strecke','Strecke in den Alpen',()=>cfg.strecke?'eingeblendet':'aus'],['fakten','Fakten zur Umgebung in den Alpen',()=>cfg.fakten?'an':'aus']];
+const WAHL=[['finger','Steuerung',()=>cfg.finger?'mit dem Finger':'durch Kippen'],['invert','Stürzen beim Kippen',()=>cfg.invert?'nach hinten':'nach vorne'],['musik','Musik',()=>cfg.musik?'an':'aus'],['sound','Wind und Klänge',()=>cfg.sound?'an':'aus'],['fine','Grafik',()=>cfg.fine?'hoch':'sparsam'],['orte','Namen von Gebäuden und Plätzen in München',()=>cfg.orte?'an':'aus'],['gipfel','Gipfelnamen in den Alpen',()=>cfg.gipfel?'an':'aus'],['strecke','Strecke in den Alpen',()=>cfg.strecke?'eingeblendet':'aus'],['fakten','Fakten zur Umgebung in den Alpen',()=>cfg.fakten?'an':'aus']];
 $('sets').innerHTML=SETS.map(([k,n,d])=>`<div class="set"><span>${n}<small>${d}</small></span><button id="${k}-m" aria-label="${n}: kleinerer Winkel">−</button><div class="num" id="${k}-v"></div><button id="${k}-p" aria-label="${n}: größerer Winkel">+</button></div>`).join('')
  +WAHL.map(([k,n])=>`<div class="set"><span>${n}</span><button class="wide" id="w-${k}"></button></div>`).join('')+'<div class="set"><span>Spielstand</span><button class="wide" id="weg">Löschen</button></div>';
 const showSets=()=>{for(const [k] of SETS)$(k+'-v').textContent=cfg[k]+'°';for(const[k,,f]of WAHL)$('w-'+k).textContent=f();$('weg').textContent='Löschen'};

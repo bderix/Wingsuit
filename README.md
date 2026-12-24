@@ -2,7 +2,7 @@
 
 Wingsuit-Spiel fürs Handy, gesteuert durch Kippen: https://bderix.github.io/Wingsuit/
 
-- Flugschule und neun Missionen: Felsschlucht, zwei Alpenflüge mit echten Geländedaten (Königsflug von der Zugspitze nach Neuschwanstein, Entdeckerflug vom Tegelberg zum Eibsee, dazu einblendbare Fakten zur Umgebung), fünf Flüge über München mit echten Gebäudedaten und die Fantasiewelt „Sternentor“ in vier Schwierigkeitsstufen
+- Flugschule und neun Missionen: Felsschlucht, zwei Alpenflüge mit echten Geländedaten (Königsflug von der Zugspitze nach Neuschwanstein, Entdeckerflug vom Tegelberg zum Eibsee, dazu einblendbare Fakten zur Umgebung), fünf Flüge über München mit echten Gebäudedaten und eingeblendeten Namen von Gebäuden und Plätzen und die Fantasiewelt „Sternentor“ in vier Schwierigkeitsstufen
 - Medaillen, freischaltbare Anzüge und live erzeugte Musik
 - Läuft im Browser, lässt sich zum Startbildschirm hinzufügen und danach offline spielen
 - Ohne Lagesensor geht es mit dem Finger, der Maus oder den Pfeiltasten
