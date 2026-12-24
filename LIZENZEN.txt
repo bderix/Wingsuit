@@ -1,4 +1,6 @@
-Luftbilder, Gelände und Gebäude von München: Bayerische Vermessungsverwaltung - www.geodaten.bayern.de, CC BY 4.0, bearbeitet
+Luftbilder, Gelände und Gebäude von München und den bayerischen Alpen: Bayerische Vermessungsverwaltung - www.geodaten.bayern.de, CC BY 4.0, bearbeitet
+Tirol und Umland der Alpen-Mission: enthält veränderte Copernicus-Sentinel-Daten 2019 (Sentinel-2 L2A)
+Höhen außerhalb Bayerns: Terrain Tiles (Mapzen/Tilezen), bearbeitet. Austria: Digitales Geländemodell (DGM) Österreich, data.gv.at, CC BY. Produced using Copernicus data and information funded by the European Union - EU-DEM layers. SRTM courtesy of the U.S. Geological Survey. Vollständige Nennungen: https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 Fels und Himmel: Poly Haven (CC0). Gras: ambientCG (CC0). Bäume: erzeugt mit ez-tree (MIT)
 
 three.js 0.170 (MIT)

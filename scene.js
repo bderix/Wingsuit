@@ -34,7 +34,7 @@ export async function createScene({canvas,progress}){
     void main(){vec3 n=normalize(d);float e=asin(n.y),a=atan(n.z,n.x);vec2 uv=vec2((a-az)/6.2831853+.5947,1.-(.5-max(e,-.02)/3.14159265)/.53);
       vec3 c=pow(texture2D(t,uv).rgb,vec3(2.2));c=c/max(1.-c,.03);c=mix(haze,c,smoothstep(-.01,.16,e));float q=a/6.2831853;
       float r2=.03+.075*ridge(q,3.),r1=.005+.05*ridge(q,8.),w=.0012;
-      if(alps>.5){r2=(.012+.034*ridge(q*2.,3.))*smoothstep(-.1,.75,n.z);r1=-1.;} // München: die Alpen nur im Süden
+      if(alps>.5){r2=(.012+.034*ridge(q*2.,3.))*smoothstep(-.1,.75,n.z);r1=-1.;}if(alps>1.5)r2=-1.; // Alpen-Mission: echte Berge. München: die Alpen nur im Süden
       c=mix(c,mix(haze,vec3(.30,.36,.50),.62),1.-smoothstep(r2-w,r2+w,e));c=mix(c,mix(haze,vec3(.24,.27,.34),.72),1.-smoothstep(r1-w,r1+w,e));c=mix(c,haze,smoothstep(.02,-.05,e));
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
@@ -173,7 +173,7 @@ export async function createScene({canvas,progress}){
   const own=SUN.clone();
   return{renderer,scene,cam,hits,THREE,treeMat,tex,OUT,TREES,quad,rockU:{rock:U.rock,rockN:U.rockN,grass:U.grass},pil:U.pil,time:U.time,lowMemory:()=>!high||(navigator.deviceMemory||8)<4,
     // null = Schlucht, sonst eine Stadt aus stadt.js
-    setLevel(l){if(level)scene.remove(level.group);level=l;rock.visible=!l;sky.visible=!l?.ownSky;if(!l?.ownSky)sun.color.setRGB(1,.93,.82);if(l)scene.add(l.group);SUN.copy(l?l.sun:own);skyMat.uniforms.az.value=Math.atan2(SUN.z,SUN.x);skyMat.uniforms.alps.value=l?1:0;l?.setHigh(high);lit=1;first=true},
+    setLevel(l){if(level)scene.remove(level.group);level=l;rock.visible=!l;sky.visible=!l?.ownSky;if(!l?.ownSky)sun.color.setRGB(1,.93,.82);if(l)scene.add(l.group);SUN.copy(l?l.sun:own);skyMat.uniforms.az.value=Math.atan2(SUN.z,SUN.x);skyMat.uniforms.alps.value=l?.ohneBerge?2:l?1:0;cam.far=l?.far||14000;l?.setHigh(high);lit=1;first=true},
     resize(w,h){W=w;H=h;size()},
     setHigh(v){high=v;lean=false;scale=1;tg.instanceCount=v?list.length:Math.floor(list.length*.45);level?.setHigh(v);size()},
     setAnzug(c,glanz){anzug.an.value=c?1:0;if(c)anzug.ton.value.setRGB(...c);anzug.glanz.value=glanz?1:0},

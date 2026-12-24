@@ -4,21 +4,23 @@ import {LEN,FINISH,START,clamp,get,rimAt} from './world.js';
 import {fresh,place,step,pilot,STARTS,NEAR} from './flight.js';
 import * as muc from './city.js';
 import * as traum from './traum.js';
+import * as alpen from './alpen.js';
+import {createAlpen,SIZE as ALPEN} from './alpenbild.js';
 import {createTraum,SIZE as TRAUM} from './traumbild.js';
 import {createCity,SIZES} from './stadt.js';
 import {createTon} from './musik.js';
 const $=i=>document.getElementById(i),RAD=Math.PI/180,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- Missionen ----------
-   Nummern bleiben fest: 0 Schlucht, 1 Sternentor, 2 bis 6 München, 7 Flugschule. ORDER = Reihenfolge der Karten */
-const SCHULE=7,ORDER=[7,0,2,3,4,5,6,1];
+   Nummern bleiben fest: 0 Schlucht, 1 Sternentor, 2 bis 6 München, 7 Flugschule, 8 Alpen. ORDER = Reihenfolge der Karten */
+const SCHULE=7,ORDER=[7,0,8,2,3,4,5,6,1];
 const SCHLUCHT={id:'schlucht',art:'punkte',gold:8000,silber:5000,bronze:2500,name:'Schlucht',text:'Flieg so nah am Fels, wie du dich traust. Je länger du dranbleibst, desto mehr zählt es. Durch die Felsbögen gibt es Extrapunkte.'};
-const ALL=[null,traum.M,...muc.MISSIONS,null],mission=l=>ALL[l];
+const ALL=[null,traum.M,...muc.MISSIONS,null,alpen.M],mission=l=>ALL[l];
 const title=l=>l===SCHULE?'Flugschule':(ALL[l]||SCHLUCHT).name;
-const bild=l=>`karte-${['schlucht','traum',...muc.MISSIONS.map(m=>m.id),'schule'][l]}.jpg`;
+const bild=l=>`karte-${['schlucht','traum',...muc.MISSIONS.map(m=>m.id),'schule','alpen'][l]}.jpg`;
 // Anzüge: Farbe (linear), Farbfeld im Menü, nötige Sterne
 const ANZUEGE=[['Rot',null,'#d8321a',0],['Blau',[.02,.16,.62],'#2a6fe0',3],['Grün',[.03,.34,.10],'#2c9f52',8],['Violett',[.26,.05,.55],'#8a43d6',14],['Gold',[.80,.42,.04],'#f0b429',21],['Polarlicht',[.35,.5,.6],'conic-gradient(#ff7ac8,#ffd76a,#7af0b0,#6ab8ff,#c08aff,#ff7ac8)',30]];
-const MAXST=30; // 1 Schlucht + 5 München + 4 Stufen, je 3 Sterne
+const MAXST=33; // 1 Schlucht + 1 Alpen + 5 München + 4 Stufen, je 3 Sterne
 
 /* ---------- Einstellungen und Spielstand ---------- */
 const cfg={stufe:1,roll:28,pitch:20,invert:false,sound:true,musik:true,fine:true,finger:false,schule:false,anzug:0};
@@ -107,12 +109,13 @@ function controls(){
 let phase='menu',began=false,result=false,count=0,time=0,pts=0,mult=1,cool=0,falls=0,dead=0,over=0,flash=null,cp=0,auto={},inp=[0,0],zeroed=false,teil='';
 const st=place(fresh(),START);
 const say=(t,s,ms)=>{flash={t,s:s||'',end:performance.now()+(ms||1500)}};
-const start=()=>{if(mis)G.place(st);else if(level===SCHULE)place(st,START,0,rimAt(0,START)+120);else place(st,START)};
+const start=()=>{st.wind=0;if(mis)G.place(st);else if(level===SCHULE)place(st,START,0,rimAt(0,START)+120);else place(st,START)};
 function reset(){start();time=pts=falls=dead=over=cp=0;mult=1;flash=null;auto={};result=false;lek=0;halt=0;gut=0;combo=0;view?.snap()}
 const beben=()=>{ton.aufprall();try{navigator.vibrate?.(120)}catch(e){}};
 function fly(dt){
   if(level===SCHULE)return flySchule(dt);
   if(mis?.up)return flyTraum(dt);
+  if(mis?.tour)return flyAlpen(dt);
   if(mis)return flyMuc(dt);
   if(dead>0){dead-=dt;if(dead<=0){const[s,h]=STARTS[cp];place(st,s,0,h);auto={};mult=1;view.snap();say('Weiter','',900)}return}
   step(st,inp[0],inp[1],dt,view.hits);time+=dt;
@@ -162,6 +165,19 @@ function flyTraum(dt){
   if(st.done)endTraum();
 }
 
+// Alpen: Ringe bis Neuschwanstein, nach einem Absturz geht es am letzten Ring weiter
+function flyAlpen(dt){
+  if(dead>0){dead-=dt;time+=dt;if(dead<=0){alpen.respawn(st);view.snap();say('Weiter','',700)}return}
+  const c=st.chute;alpen.step(st,inp[0],inp[1],dt);time+=dt;const all=st.stage>=alpen.GATES.length;
+  if(st.note==='ring'){combo++;ton.tor(all,Math.min(12,combo-1));if(all)say('Letzter Ring','Jetzt landen: '+alpen.M.goal.name,1800)}
+  else if(st.note==='miss'){combo=0;time+=3;say('Ring verfehlt','3 Sekunden Strafe',1100)}
+  else if(st.note==='bridge'){time=Math.max(0,time-10);ton.jubel(1);say('Unter der Marienbrücke','10 Sekunden Bonus',1800)}
+  if(st.ort)say(st.ort,{Loisachtal:'Der Föhn schiebt dich, nach hinten kippen steigt',Marienbrücke:'Wer unten durchfliegt, spart 10 Sekunden'}[st.ort]||'',2200);
+  if(st.chute>0&&!c)say('Schirm offen','Seitlich drehen, nach hinten bremsen, nach vorne schneller sinken',3500);
+  if(st.hit){dead=1.3;falls++;combo=0;beben();say({fels:'Aufgeprallt',tree:'Baumkontakt',wasser:'Ins Wasser gestürzt',lost:'Vom Weg abgekommen'}[st.hit],'Weiter am letzten Ring',1300);return}
+  if(st.done){const d=Math.hypot(st.x-alpen.M.goal.x,st.z-alpen.M.goal.z);if(st.done==='daneben')time+=10;ende(time,`${st.hitN} von ${alpen.GATES.length} Ringen, ${stuerze()}, ${st.done==='ziel'?`gelandet ${Math.round(d)} m neben der Zielmitte`:'daneben gelandet (10 Sekunden Strafe)'}.`)}
+}
+
 /* ---------- Ergebnis ---------- */
 const stuerze=()=>falls===0?'ohne Absturz':falls===1?'ein Absturz':falls+' Abstürze',MED=['','Bronze','Silber','Gold'];
 // n = Sterne, -1 blendet sie aus. haupt und zwei = Knöpfe mit Beschriftung und Aktion
@@ -193,10 +209,10 @@ function ziel(){const r=regel(level);if(level===SCHULE)return'Übung '+Math.min(
   if(r.art==='punkte'){const n=sterne(r,pts);return n===3?'Gold sicher':`${MED[n+1]} ab ${fmt([r.bronze,r.silber,r.gold][n])}`}
   const n=sterne(r,time);return n?`${MED[n]} bis ${clock([0,r.bronze,r.silber,r.gold][n])}`:'Flieg ins Ziel'}
 function hud(now){
-  const T=mis?.up,S=level===SCHULE;
-  set('kmh',String(Math.round(st.v*3.6)));set('alt',T?st.stage+' von '+traum.GATES.length+' Toren':Math.max(0,Math.round(st.h))+' m über Grund');set('pts',mis?clock(time):S?'Flugschule':fmt(pts));set('best',ziel());
-  $('goal').hidden=!mis;if(mis){const t=G.target(st),dx=t.x-st.x,dz=t.z-st.z,a=wrap(Math.atan2(dx,-dz)-st.dir);set('aim',t.name+' '+Math.round(Math.hypot(dx,dz)/10)*10+' m');$('arrow').style.transform=`rotate(${a}rad)`}
-  $('done').style.width=clamp(T?st.s/traum.LEN*100:mis?time/muc.M.limit*100:S?lek/UEB.length*100:(st.s-START)/(FINISH-START)*100,0,100)+'%';
+  const T=mis?.up,A=mis?.tour,S=level===SCHULE;
+  set('kmh',String(Math.round((st.v+(st.wind||0))*3.6)));set('alt',T?st.stage+' von '+traum.GATES.length+' Toren':Math.max(0,Math.round(st.h))+' m über Grund'+(A?', Ring '+Math.min(alpen.GATES.length,st.stage+1)+'/'+alpen.GATES.length:''));set('pts',mis?clock(time):S?'Flugschule':fmt(pts));set('best',ziel());
+  $('goal').hidden=!mis;if(mis){const t=G.target(st),dx=t.x-st.x,dz=t.z-st.z,a=wrap(Math.atan2(dx,-dz)-st.dir);set('aim',t.name+' '+(A&&Math.hypot(dx,dz)>995?(Math.hypot(dx,dz)/1000).toFixed(1).replace('.',',')+' km':Math.round(Math.hypot(dx,dz)/10)*10+' m'));$('arrow').style.transform=`rotate(${a}rad)`}
+  $('done').style.width=clamp(T?st.s/traum.LEN*100:A?st.s/alpen.LEN*100:mis?time/muc.M.limit*100:S?lek/UEB.length*100:(st.s-START)/(FINISH-START)*100,0,100)+'%';
   set('near',phase==='run'&&!S&&!dead&&!st.chute&&st.clear<NEAR?Math.max(1,Math.round(st.clear))+' m'+(!mis&&mult>=2?'  ×'+Math.floor(mult):''):'');
   $('fade').style.opacity=dead>0?clamp((1.5-dead)*1.6,0,1)*(dead<.12?dead/.12:1)*.9:0;
   $('skip').hidden=!S;$('zero').hidden=!kipp();
@@ -214,7 +230,7 @@ function hud(now){
   else if(flash&&now<flash.end){t=flash.t;s=flash.s}
   const key=t+'|'+s;if($('msg').dataset.k!==key){$('msg').dataset.k=key;$('msg').textContent=t;if(s){const e=document.createElement('small');e.textContent=s;$('msg').append(e)}}
 }
-const klang=()=>ton.tick({welt:mis?(mis.up?'traum':'stadt'):'schlucht',fliegt:phase!=='menu',spannung:phase==='run'?clamp((st.v-25)/35,0,.7)+clamp(1-st.clear/NEAR,0,1)*.3:0,wind:phase!=='menu'&&!dead,tempo:clamp((st.v-15)/55,0,1.2),nah:clamp(1-st.clear/NEAR,0,1)});
+const klang=()=>ton.tick({welt:mis?(mis.up?'traum':mis.tour?'schlucht':'stadt'):'schlucht',fliegt:phase!=='menu',spannung:phase==='run'?clamp((st.v-25)/35,0,.7)+clamp(1-st.clear/NEAR,0,1)*.3:0,wind:phase!=='menu'&&!dead,tempo:clamp((st.v+(st.wind||0)*.25-15)/55,0,1.2),nah:clamp(1-st.clear/NEAR,0,1)});
 
 /* ---------- Menü ---------- */
 let back='home';
@@ -229,10 +245,10 @@ function karten(){ // Karten, Beschreibung und Startknopf auf den aktuellen Stan
   for(const b of $('karten').children){const l=+b.dataset.l;b.setAttribute('aria-pressed',l===want);b.querySelector('.st,em')?.remove();
     b.insertAdjacentHTML('beforeend',l===SCHULE?(cfg.schule?'<em>Bestanden</em>':''):mission(l)?.up?`<em>${stern(l)} von 12 <svg class="s"><use href="#stern"/></svg></em>`:`<i class="st" role="img" aria-label="${stern(l)} von 3 Sternen">${drei(stern(l))}</i>`)}
   const m=mission(want),r=regel(want),S=want===SCHULE;$('name').textContent=title(want);
-  $('text').textContent=S?'Lerne in einer Minute, wie du kippst, stürzt und abfängst. Abstürzen kannst du hier nicht.':(m||SCHLUCHT).text+(m&&!m.up?' Helle Aufwinde tragen dich hoch.':'');
+  $('text').textContent=S?'Lerne in einer Minute, wie du kippst, stürzt und abfängst. Abstürzen kannst du hier nicht.':(m||SCHLUCHT).text+(m&&!m.up&&!m.tour?' Helle Aufwinde tragen dich hoch.':'');
   const b=bests[key(r)];$('ziele').innerHTML=S?'':[['#ffc53d','gold'],['#d5dbe2','silber'],['#d08a4e','bronze']].map(([c,k])=>`<span><i style="background:${c}"></i>${wert(r.art,r[k])}</span>`).join('')+(b===undefined?'':`<span>Dein Bestwert: ${wert(r.art,b)}</span>`);
   $('stufen').hidden=!m?.up;[...$('stufen').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===cfg.stufe));
-  if(!busy)$('start').textContent=S?'Losfliegen':want===level?'Abspringen':`${m.up?'Fantasiewelt':m.region==='alt'?'Altstadt':'Olympiapark'} laden (${Math.round((m.up?TRAUM:Object.values(SIZES[m.region]).reduce((a,b)=>a+b))/1000)} MB)`}
+  if(!busy)$('start').textContent=S?'Losfliegen':want===level?'Abspringen':`${m.up?'Fantasiewelt':m.tour?'Alpen':m.region==='alt'?'Altstadt':'Olympiapark'} laden (${Math.round((m.up?TRAUM:m.tour?ALPEN:Object.values(SIZES[m.region]).reduce((a,b)=>a+b))/1000)} MB)`}
 traum.setStufe(clamp(cfg.stufe|0,0,3));
 $('stufen').innerHTML=traum.STUFEN.map(s=>`<button>${s.name}</button>`).join('');
 [...$('stufen').children].forEach((b,i)=>b.onclick=()=>{if(busy)return;cfg.stufe=i;traum.setStufe(i);save();ton.knopf();waehle(want)});
@@ -288,7 +304,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();to
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&phase==='run')pause()});
 
 // Mission wählen. Ein Gebiet wird erst auf Knopfdruck geladen, weil es groß ist
-function apply(l){const m=mission(l);level=want=l;mis=m;G=m?.up?traum:muc;if(m){if(!m.up)muc.setMission(m);city.setup()}view.setLevel(m?city:null);began=false;phase='menu';reset();layout()}
+function apply(l){const m=mission(l);level=want=l;mis=m;G=m?.up?traum:m?.tour?alpen:muc;if(m){if(!m.up&&!m.tour)muc.setMission(m);city.setup()}view.setLevel(m?city:null);began=false;phase='menu';reset();layout()}
 function waehle(l){
   if(busy||!view)return;want=l;note('');const m=mission(l);
   if(!m||city?.region===m.region)apply(l);else if(began){began=false;result=false;layout()}
@@ -298,7 +314,7 @@ async function load(){
   if(busy)return;busy=true;note('');const b=$('start'),l=want,m=mission(l),alle=[...$('karten').children,...$('stufen').children,b];for(const x of alle)x.disabled=true;let gut=false;
   try{if(city){if(mis)apply(0);const c=city;city=null;c.dispose()}want=l;karten();
     const p=t=>p=>{b.textContent=p<1?'Lädt '+Math.round(p*100)+' %':t};b.textContent='Lädt 0 %';
-    city=await(m.up?createTraum(view,p('Welt wird aufgebaut')):createCity(view,m.region,p('Stadt wird aufgebaut')));apply(l);gut=true;
+    city=await(m.up?createTraum(view,p('Welt wird aufgebaut')):m.tour?createAlpen(view,p('Berge werden aufgebaut')):createCity(view,m.region,p('Stadt wird aufgebaut')));apply(l);gut=true;
   }catch(e){console.error(e);want=l}
   finally{busy=false;for(const x of alle)x.disabled=false;karten()}
   if(!gut)note('Die Welt konnte nicht geladen werden. Prüfe die Verbindung.','Noch einmal versuchen',load);
@@ -318,7 +334,7 @@ function tick(dt,now){
       // Der Anflug läuft von selbst, bei null übernimmst du
       if(!mis&&level!==SCHULE&&!dead&&!st.chute)for(let i=0;i<n;i++){const[a,b]=pilot(st,auto);step(st,a,b,dt/n,view.hits);if(st.hit){place(st,...[STARTS[cp][0],0,STARTS[cp][1]]);auto={};view.snap()}}}
     const z=Math.ceil(count);if(z!==zahl){zahl=z;if(z>0&&z<3)ton.zaehler()}
-    if(count<=0){if(!zeroed)setZero();zeroed=false;phase='run';ton.zaehler(1);mis?say('Los!',mis.up?'Triff jedes Tor':(st.stage?'Weiter: ':'Erstes Ziel: ')+muc.target(st).name,1600):say('Du fliegst','',900)}
+    if(count<=0){if(!zeroed)setZero();zeroed=false;phase='run';ton.zaehler(1);mis?say('Los!',mis.up?'Triff jedes Tor':mis.tour?'Folge den Ringen ins Tal':(st.stage?'Weiter: ':'Erstes Ziel: ')+muc.target(st).name,1600):say('Du fliegst','',900)}
   }
   else if(phase==='run'){const c=controls();inp=c;for(let i=0;i<n&&phase==='run';i++)fly(dt/n)}
   else if(!began&&mis){for(let i=0;i<n;i++){const[a,b]=G.pilot(st,auto);G.step(st,a,b,dt/n);if(st.hit||st.done||st.chute){G.place(st);auto={}}}}
