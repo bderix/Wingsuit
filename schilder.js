@@ -21,7 +21,7 @@ export function createSchilder({THREE,renderer},region,group){
       for(const n of namen)n.d=Math.hypot(n.x-c.x,n.z-c.z);
       if(ZEIGE.orte)for(let i=0;i<(jump?namen.length:4);i++){const n=namen[nr++%namen.length];n.frei=n.d>70&&n.d<WEIT[n.rang]&&frei(n,c)}
       const T=2*Math.tan(cam.fov*Math.PI/360),h=clamp(vS.y*.125,43,66)*H/104/vS.y,W=2*h/cam.aspect,X=x=>x*2/vS.x,Y=y=>y*2/vS.y,
-        belegt=[[-X(75),-.85,X(75),-.1],[-1,1-Y(78),X(190)-1,1],[1-X(235),1-Y(62),1,1],[-X(165),1-Y(74),X(165),1],[-1,-1,X(130)-1,Y(130)-1],[1-X(150),-1,1,Y(105)-1]]; // Flieger und Anzeigen bleiben frei
+        belegt=[[-X(75),-.85,X(75),-.1],[-1,1-Y(78),X(190)-1,1],[1-X(235),1-Y(62),1,1],[-X(165),1-Y(74),X(165),1],[-1,-1,X(130)-1,Y(130)-1],[1-X(150),-1,1,Y(105)-1],...(ZEIGE.tafel?[[-X(320),-1,X(320),Y(105)-1]]:[])]; // Flieger und Anzeigen bleiben frei
       cam.updateMatrixWorld();for(const n of[...namen].sort((a,b)=>wert(a)-wert(b))){
         let ok=ZEIGE.orte&&n.frei&&n.d>70&&belegt.length<14;
         if(ok){ok=false;for(const y of n.ys){v.set(n.x,y,n.z).applyMatrix4(cam.matrixWorldInverse);if(v.z>=0)break;v.applyMatrix4(cam.projectionMatrix);const w=W*n.b/2+.01,r=[v.x-w,v.y,v.x+w,v.y+2*h];ok=r[0]>-1&&r[2]<1&&r[1]>-1&&r[3]<1&&!belegt.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);if(ok){belegt.push(r);n.y=y;break}}}

@@ -23,9 +23,14 @@ export const MISSIONS=[
  {id:'altringe',name:'Altstadt-Ringe',region:'alt',limit:200,art:'zeit',gold:132,silber:158,bronze:200,start:{x:100,z:325,roof:[145,322],dir:-1.75},
   text:'Spring vom Alten Peter, flieg durch die Ringe über der Altstadt und lande im Englischen Garten.',
   path:[['L',-30,358],['R',-220,400,110],['L',-400,385],['R',-540,260,120],['R',-615,50,95],['L',-560,-160],['R',-360,-330,115],['R',-110,-340,90],['L',90,-270],['R',290,-170,105],['L',440,-200],['R',590,-330,110],['L',670,-480],['R',760,-660,115]],goal:{x:925,z:-895,name:'Englischer Garten',r:30}}];
+/* Entdecker-Mission: ruhige Runde ohne Zeitlimit, nach einem Absturz geht es am letzten Ring weiter. Breitere und höhere Aufwinde, damit Zeit zum Schauen bleibt.
+   Die Fakten dazu stehen in stadtwissen.js */
+export const ENTDECKER={id:'stadtwissen',name:'Stadtentdecker',region:'alt',entdecken:true,auf:75,limit:Infinity,art:'zeit',gold:235,silber:265,bronze:320,start:{x:-150,z:80,roof:[-117,92],dir:-1.35},
+  text:'Eine ruhige Runde von der Frauenkirche über Königsplatz, Englischen Garten und Isar zum Marienplatz. Unterwegs erfährst du, was unter dir liegt.',
+  path:[['L',-330,40],['R',-575,30,115],['L',-690,-190],['R',-690,-450,120],['L',-640,-720],['R',-390,-830,115],['L',-150,-720],['R',90,-480,120],['L',250,-290],['R',480,-250,115],['L',680,-390],['R',850,-600,120],['L',990,-780],['R',1130,-600,110],['L',1190,-330],['R',1200,-30,120],['L',1190,260],['R',1080,560,115],['L',900,790],['R',690,760,120],['L',590,600],['R',430,440,115],['L',270,490],['R',60,490,110],['L',-70,420]],goal:{x:104,z:239,name:'Marienplatz',r:22}};
 const LT=185; // so hoch über Grund tragen die Aufwinde
 let gr=null,ob=null,B=null,buckets=new Map();
-export const ZEIGE={orte:true}; // Einstellung: Namen von Gebäuden und Plätzen
+export const ZEIGE={orte:true,tafel:false}; // Einstellung: Namen von Gebäuden und Plätzen. tafel = unten steht gerade ein Fakt, dort keine Schilder
 export let M=MISSIONS[0]; // die gewählte Mission
 export const setData=(region,ground,obst,trees)=>{B=REGIONS[region];gr=ground;ob=obst;buckets=new Map();for(const t of trees){const k=Math.floor(t[0]/30)*1000+Math.floor(t[2]/30);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(t)}};
 export function ground(x,z){const u=clamp((x-B.x0)/10,0,299.999),v=clamp((z-B.z0)/10,0,199.999),i=u|0,j=v|0,f=u-i,g=v-j,k=j*301+i;return ((gr[k]*(1-f)+gr[k+1]*f)*(1-g)+(gr[k+301]*(1-f)+gr[k+302]*f)*g)/100}
@@ -37,13 +42,15 @@ export function clearance(x,y,z){let c=y-top(x,z);for(const r of [4,8,12,16])for
 // Mission vorbereiten, sobald die Daten ihres Gebiets da sind
 export function setMission(m){M=m;const g=m.goal;
   if(g.peak){let b=-99;const [px,pz]=g.peak;for(let x=px-250;x<=px+250;x+=5)for(let z=pz-250;z<=pz+250;z+=5){const h=ground(x,z);if(h>b){b=h;g.x=x;g.z=z}}delete g.peak}
-  m.lifts=m.path.filter(p=>p[0]==='L').map(p=>({x:p[1],z:p[2],r:48}));
+  m.lifts=m.path.filter(p=>p[0]==='L').map(p=>({x:p[1],z:p[2],r:m.auf||48}));
   const at=i=>i<0?m.start:m.path[i]?{x:m.path[i][1],z:m.path[i][2]}:g;
   m.steps=[];m.path.forEach((p,i)=>{if(p[0]==='L')return;const o={x:p[1],z:p[2],ring:p[0]==='R'};if(o.ring){const a=at(i-1),b=at(i+1),l=Math.hypot(b.x-a.x,b.z-a.z);o.nx=(b.x-a.x)/l;o.nz=(b.z-a.z)/l;o.y=ground(o.x,o.z)+p[3];o.r=17;o.name='Ring '+(m.steps.length+1)}else Object.assign(o,{r:p[3],name:p[4],side:p[5]});m.steps.push(o)});
   // Vom höchsten Punkt des Startgebäudes in Absprungrichtung bis hinter die Dachkante
   const s=m.start;if(s.roof){let b=-99,q=s.roof;for(let x=q[0]-45;x<=q[0]+45;x+=2)for(let z=q[1]-45;z<=q[1]+45;z+=2){const h=top(x,z);if(h>b){b=h;s.x=x;s.z=z}}s.y=b+2.5;let d=0;while(d<45&&(d<4||top(s.x+Math.sin(s.dir)*d,s.z-Math.cos(s.dir)*d)>b-12))d++;s.x+=Math.sin(s.dir)*(d+1);s.z-=Math.cos(s.dir)*(d+1);delete s.roof}else if(s.h){s.y=ground(s.x,s.z)+s.h;delete s.h}
 }
 export function place(st){const s=M.start;Object.assign(st,fresh(),{x:s.x,z:s.z,dir:s.dir,v:24,gam:.42,s:0,stage:0,lift:0,done:null,note:null});st.y=s.y;st.h=st.y-ground(st.x,st.z);return st}
+// Nach einem Absturz: am letzten Ring, Blick zum nächsten Punkt des Wegs
+export function respawn(st){const n=st.stage,t=M.steps[n-1];if(!t)return place(st);place(st);const b=M.path[M.path.findIndex(p=>p[1]===t.x&&p[2]===t.z)+1];return Object.assign(st,{x:t.x,y:t.y+15,z:t.z,dir:b?Math.atan2(b[1]-t.x,t.z-b[2]):Math.atan2(t.nx,-t.nz),stage:n,h:t.y+15-ground(t.x,t.z)})}
 export const target=st=>M.steps[st.stage]||M.goal;
 // Abstand zur Zielmitte im Verhältnis zum erlaubten Bereich, bis 1 gilt es
 export function inGoal(x,z){const e=x-M.goal.x,n=-(z-M.goal.z);if(!M.goal.oval)return Math.hypot(e,n)/M.goal.r;const s=e*.147-n*.989,q=e*.989+n*.147;return Math.hypot(s/90,q/62)/1.02}
@@ -56,14 +63,14 @@ export function step(st,steer,pitch,dt){
     const cg=Math.cos(st.gam);st.x+=Math.sin(st.dir)*cg*st.v*dt;st.z-=Math.cos(st.dir)*cg*st.v*dt;st.y-=Math.sin(st.gam)*st.v*dt;
   }else{
     move(st,steer,pitch,dt,false,.22,.00125);
-    let l=0;const h=st.y-ground(st.x,st.z);for(const a of M.lifts)l=Math.max(l,smooth(a.r,a.r*.45,Math.hypot(st.x-a.x,st.z-a.z)));l*=smooth(LT+25,LT-25,h);
+    let l=0;const h=st.y-ground(st.x,st.z);for(const a of M.lifts)l=Math.max(l,smooth(a.r,a.r*.45,Math.hypot(st.x-a.x,st.z-a.z)));l*=smooth(LT+(M.entdecken?55:25),LT-(M.entdecken?0:25),h);
     st.lift+=(l-st.lift)*Math.min(1,dt*6);st.y+=st.lift*27*dt;
   }
   const g=ground(st.x,st.z);st.h=st.y-g;st.clear=clearance(st.x,st.y,st.z);st.hit=null;
   const t=M.steps[st.stage];
   if(t){const dx=st.x-t.x,dz=st.z-t.z,D=Math.hypot(dx,dz);
     if(t.ring){const a=(x0-t.x)*t.nx+(z0-t.z)*t.nz,b=dx*t.nx+dz*t.nz; // Durchflug: Vorzeichenwechsel vor und hinter der Ringebene
-      if(a<0&&b>=0&&D<130){const f=a/(a-b),px=lerp(x0,st.x,f)-t.x,pz=lerp(z0,st.z,f)-t.z,py=lerp(y0,st.y,f)-t.y;st.note=Math.hypot(px,py,pz)<t.r?'ring':'miss';st.stage++}}
+      if(a<0&&b>=0&&D<(M.entdecken?260:130)){const f=a/(a-b),px=lerp(x0,st.x,f)-t.x,pz=lerp(z0,st.z,f)-t.z,py=lerp(y0,st.y,f)-t.y;st.note=Math.hypot(px,py,pz)<t.r?'ring':'miss';st.stage++}}
     else if(D<t.r&&(!t.side||dx*t.side[0]+dz*t.side[1]>8)){st.note='pass';st.stage++}}
   const d=Math.hypot(st.x-M.goal.x,st.z-M.goal.z);
   // Der Schirm öffnet sich von selbst, wenn alle Stationen geschafft sind und du tief genug am Ziel bist

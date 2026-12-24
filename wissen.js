@@ -1,4 +1,5 @@
-// Fakten zur Umgebung für die Alpen-Missionen. Je Flug erscheint an jeder Station einer, zuerst die noch nicht gezeigten.
+import {STADT} from './stadtwissen.js';
+// Fakten zur Umgebung für die Alpen-Missionen, die für München stehen in stadtwissen.js. Je Flug erscheint an jeder Station einer, zuerst die noch nicht gezeigten.
 // Station: [Ort, x, z, Fakten, andere Stelle im Königsflug]. Fakt: [Kennung, Überschrift, Text im Flug, mehr zum Nachlesen, Quelle, Adresse].
 // Alle Angaben im Dezember 2026 an der Quelle geprüft
 const HLB=['Historisches Lexikon Bayerns','https://www.historisches-lexikon-bayerns.de/Lexikon/EN:Neuschwanstein_Castle'],LIN=['Historisches Lexikon Bayerns','https://www.historisches-lexikon-bayerns.de/Lexikon/EN:Linderhof_Palace'],
@@ -46,10 +47,11 @@ export const STATIONEN=[
   ['bergsturz','Der Bergsturz am Eibsee','Vor etwa 3.750 Jahren brach ein Stück der Zugspitze ab und raste durch den See. So entstanden seine Inseln.','200 Millionen Kubikmeter Fels kamen bis zu zehn Kilometer weit und liefen auf der anderen Talseite noch 100 Meter den Hang hinauf. Das war in der Bronzezeit.',...LFU('Pressemitteilung','pressemitteilungen/c/1059098/')],
   ['stuetze','Die Seilbahn am Eibsee','Ihre Stütze ist 127 Meter hoch, Weltrekord für eine Stahlbaustütze. Danach hängt das Seil 3,2 Kilometer frei.','Die Seilbahn überwindet 1.945 Meter Höhenunterschied und hält laut Betreiber gleich drei Weltrekorde.',...ZUG],
   ['zahnrad','Mit dem Zug auf die Zugspitze','Seit 1930 fährt eine Zahnradbahn hinauf. Das letzte Stück führt durch einen 4,5 Kilometer langen Tunnel im Berg.','Der Tunnel beginnt am Bahnhof Riffelriss oberhalb des Eibsees.',...ZUG]]]];
-export const ALLE=STATIONEN.flatMap(([ort,,,f])=>f.map(([id,titel,kurz,mehr,quelle,url])=>({ort,id,titel,kurz,mehr,quelle,url})));
+export const alle=S=>S.flatMap(([ort,,,f])=>f.map(([id,titel,kurz,mehr,quelle,url])=>({ort,id,titel,kurz,mehr,quelle,url})));
+export const ALLE=alle(STATIONEN),stationen=m=>m==='stadtwissen'?STADT:STATIONEN; // m = Kennung der Mission
 // Merkt sich auf diesem Gerät, wie oft ein Fakt schon zu sehen war, damit jeder Flug möglichst neue bringt
 let oft={};try{oft=JSON.parse(localStorage.getItem('wing.fakten')||'{}')||{}}catch(e){}
 export function merke(id){oft[id]=(oft[id]||0)+1;try{localStorage.setItem('wing.fakten',JSON.stringify(oft))}catch(e){}}
 export function vergiss(){oft={};try{localStorage.removeItem('wing.fakten');localStorage.removeItem('wing.wissen')}catch(e){}}
 // Ein Fakt je Station mit der Stelle, an der er passt: [x, z, Fakt]
-export const auswahl=m=>STATIONEN.map(([ort,x,z,,k])=>{const[a,b]=m==='alpen'&&k||[x,z];return[a,b,ALLE.filter(f=>f.ort===ort).map(f=>[(oft[f.id]||0)+Math.random()*.5,f]).sort((p,q)=>p[0]-q[0])[0][1]]});
+export const auswahl=m=>stationen(m).map(([ort,x,z,,k],i,S)=>{const[a,b]=m==='alpen'&&k||[x,z];return[a,b,alle(S).filter(f=>f.ort===ort).map(f=>[(oft[f.id]||0)+Math.random()*.5,f]).sort((p,q)=>p[0]-q[0])[0][1]]});
