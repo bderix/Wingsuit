@@ -2,6 +2,7 @@
 // Daten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet; Tirol: Copernicus Sentinel-2 und Terrain Tiles (werkzeuge/alpen_*.py)
 import {M,LAKES,BRIDGE,DS,ground,top,mid,fine,setData,cell,hoch,at,LEN} from './alpen.js';
 import * as A from './alpen.js';
+import {clamp} from './world.js';
 export const FILES={'bau.json':1186,'h_weit.png':866,'h_fern.png':315,'h_mit.png':2306,'h_fein.png':521,'wald.png':120,'fern.jpg':308,'weit_f.jpg':922,'weit_h.jpg':2152,'mit_f.jpg':821,'mit0.jpg':1645,'mit1.jpg':1893,'mit2.jpg':1635,'mit3.jpg':1113,'f_f.jpg':573,'f0.jpg':351,'f1.jpg':132,'f2.jpg':593,'f3.jpg':488,'f4.jpg':455,'f5.jpg':571,'f6.jpg':299,'f7.jpg':414,'f8.jpg':418}; // kB
 export const SIZE=Object.values(FILES).reduce((a,b)=>a+b);
 export async function createAlpen(view,progress){
@@ -149,6 +150,28 @@ export async function createAlpen(view,progress){
   const glow={blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,side:THREE.DoubleSide};let play=null,rings=[],beam=null;
   const weg=new THREE.BufferGeometry(),WN=70,wegP=new THREE.BufferAttribute(new Float32Array(WN*3),3);weg.setAttribute('position',wegP);
   const wegM=new THREE.Points(weg,new THREE.ShaderMaterial({...glow,uniforms:{time:view.time},vertexShader:'uniform float time;varying float v;void main(){vec4 q=modelViewMatrix*vec4(position,1.);float i=float(gl_VertexID);v=(.35+.65*pow(.5+.5*sin(i*.55-time*7.),3.))*smoothstep(50.,160.,-q.z)*smoothstep(2200.,900.,-q.z);gl_PointSize=clamp(2600./-q.z,2.,14.);gl_Position=projectionMatrix*q;}',fragmentShader:'varying float v;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(1.,.86,.6,v*smoothstep(.5,.1,d));}'}));wegM.frustumCulled=false;group.add(wegM);
+  // Eingeblendete Strecke: ein Lichtband knapp unter der Flugbahn, Pfeile laufen voraus
+  const BN=130,BS=22,bandP=new THREE.BufferAttribute(new Float32Array(BN*6),3),band=(()=>{const g=new THREE.BufferGeometry(),u=new Float32Array(BN*4),I=[];for(let i=0;i<BN;i++){u.set([-1,i*BS,1,i*BS],i*4);if(i<BN-1)I.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}
+    bandP.setUsage(THREE.DynamicDrawUsage);g.setAttribute('position',bandP);g.setAttribute('aB',new THREE.BufferAttribute(u,2));g.setIndex(I);
+    const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time:view.time,s0:{value:0}},vertexShader:'attribute vec2 aB;varying vec2 b;varying float d;void main(){b=aB;vec4 q=modelViewMatrix*vec4(position,1.);d=-q.z;gl_Position=projectionMatrix*q;}',
+      fragmentShader:`uniform float time,s0;varying vec2 b;varying float d;void main(){float x=abs(b.x),rand=smoothstep(.66,.8,x),p=fract((b.y+s0+x*14.)/44.-time*1.1),pf=smoothstep(.0,.08,p)*smoothstep(.42,.34,p)*smoothstep(1100.,500.,d);
+        float a=(.20+.75*max(rand,pf))*smoothstep(25.,90.,d)*smoothstep(${(BN*BS).toFixed(1)},1500.,b.y);gl_FragColor=vec4(mix(vec3(1.,.42,.10),vec3(1.,.86,.55),max(rand*.7,pf)),a);}`}));m.frustumCulled=false;m.renderOrder=2;group.add(m);return m})();
+
+  /* ---------- Gipfelnamen: immer gleich groß, nur bei freier Sicht, ohne Überlappung ---------- */
+  const namen=A.GIPFEL.map(([n,h,x,z])=>{const c=document.createElement('canvas'),g=c.getContext('2d'),hs=h.toLocaleString('de-DE')+' m',F='600 34px Saira,sans-serif',F2='400 28px Saira,sans-serif';g.font=F;const w=Math.ceil(g.measureText(n).width)+28,H=104;c.width=w;c.height=H;
+    g.textAlign='center';g.lineJoin='round';g.strokeStyle='#1b0a06cc';g.fillStyle='#fff';g.shadowColor='#1b0a06';for(const[t,f,y]of[[n,F,34],[hs,F2,68]]){g.font=f;g.lineWidth=7;g.shadowBlur=6;g.strokeText(t,w/2,y);g.shadowBlur=0;g.fillStyle=t===n?'#fff':'#ffd7a3';g.fillText(t,w/2,y)}
+    g.beginPath();g.moveTo(w/2-10,82);g.lineTo(w/2+10,82);g.lineTo(w/2,99);g.closePath();g.lineWidth=5;g.stroke();g.fillStyle='#ffd7a3';g.fill();
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;texs.push(t);
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,sizeAttenuation:false,toneMapped:false,opacity:0}));s.center.set(.5,0);s.visible=false;s.renderOrder=3;group.add(s);
+    return{s,x,y:ground(x,z)+22,z,b:w/H,frei:false,an:false,d:0,o:0}});
+  const vS=new THREE.Vector2(),vV=new THREE.Vector3();let nr=0,lt=0;
+  const frei=(n,c)=>{for(let k=1;k<72;k++){const t=k/72;if(n.d*(1-t)<160)break;if(ground(c.x+(n.x-c.x)*t,c.z+(n.z-c.z)*t)>c.y+(n.y-c.y)*t)return false}return true};
+  const beschriften=(cam,now,jump)=>{const c=cam.position,dt=Math.min(.1,Math.max(0,now-lt));lt=now;renderer.getSize(vS);
+    for(const n of namen)n.d=Math.hypot(n.x-c.x,n.z-c.z);
+    for(let i=0;i<(jump?namen.length:2);i++){const n=namen[nr++%namen.length];n.frei=n.d>450&&n.d<24000&&frei(n,c)}
+    const px=clamp(vS.y*.125,43,66)*2*Math.tan(cam.fov*Math.PI/360)/vS.y,W=px*vS.y/Math.tan(cam.fov*Math.PI/360)/vS.y/cam.aspect,H=W*cam.aspect,belegt=[]; // W, H = Schildhöhe in Bildkoordinaten, quer und hoch
+    cam.updateMatrixWorld();for(const n of[...namen].sort((a,b)=>a.d-(a.an?1500:0)-b.d+(b.an?1500:0))){let ok=A.ZEIGE.gipfel&&n.frei;if(ok){vV.set(n.x,n.y,n.z).applyMatrix4(cam.matrixWorldInverse);if(vV.z>0)ok=false;else{vV.applyMatrix4(cam.projectionMatrix);const w=W*n.b/2,r=[vV.x-w,vV.y,vV.x+w,vV.y+H];ok=Math.abs(vV.x)<1.1&&Math.abs(vV.y)<1.1&&!belegt.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);if(ok)belegt.push(r)}}
+      n.an=ok;n.o=jump?+ok:clamp(n.o+(ok?dt:-dt)*4,0,1);n.s.visible=n.o>.01;if(n.s.visible){n.s.material.opacity=n.o*(1-.35*clamp((n.d-9000)/15000,0,1));n.s.scale.set(px*n.b,px,1);n.s.position.set(n.x,n.y,n.z).lerp(c,.05)}}};
   function setup(){
     if(play){group.remove(play);play.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}play=new THREE.Group();group.add(play);rings=[];
     A.GATES.forEach((s,i)=>{const o=new THREE.Mesh(new THREE.TorusGeometry(s.r+s.r*.07,s.r*.07,10,64),new THREE.MeshBasicMaterial({color:'#fff',transparent:true}));
@@ -160,9 +183,10 @@ export async function createAlpen(view,progress){
   let lx=1e9,ly=0,lz=0;
   return{group,sun,region:'alpen',far:60000,ohneBerge:true,setup,setHigh(v){dicht=v;fein=v?1.12:.85;R2.value=v?1150:760;tx=1e9},
     get info(){return{built,live:live.length,vis:live.filter(n=>n.mesh.visible).length,baum:tg.instanceCount}},
-    update(st,now,{cam}){const c=cam.position,jump=Math.hypot(c.x-lx,c.y-ly,c.z-lz)>250;lx=c.x;ly=c.y;lz=c.z;terrain(c,jump?400:3);wald(c);
+    update(st,now,{cam}){const c=cam.position,jump=Math.hypot(c.x-lx,c.y-ly,c.z-lz)>250;lx=c.x;ly=c.y;lz=c.z;terrain(c,jump?400:3);wald(c);beschriften(cam,now,jump);
       if(!beam)return;beam.visible=!(st.chute>0&&st.h<14);const n=st.stage||0;
       for(const o of rings){const d=o.userData.i-n;o.visible=d>=0&&d<6;o.material.color.set(d?'#ffffff':'#ff4a26');o.children[0].visible=!d;o.material.opacity=d?.55:1;o.scale.setScalar(d?1:1+.03*Math.sin(now*5))}
-      const s0=Math.ceil((st.s||0)/40)*40+80;for(let i=0;i<WN;i++){const p=at(Math.min(LEN,s0+i*30));wegP.setXYZ(i,p.x,p.y-(st.stage>=A.GATES.length?0:0),p.z)}wegP.needsUpdate=true;wegM.visible=!st.chute},
+      const s0=Math.ceil((st.s||0)/40)*40+80;for(let i=0;i<WN;i++){const p=at(Math.min(LEN,s0+i*30));wegP.setXYZ(i,p.x,p.y-(st.stage>=A.GATES.length?0:0),p.z)}wegP.needsUpdate=true;wegM.visible=!st.chute&&!A.ZEIGE.strecke;
+      band.visible=!st.chute&&A.ZEIGE.strecke&&st.stage<A.GATES.length;if(band.visible){const b0=st.s||0;for(let i=0;i<BN;i++){const p=at(Math.min(LEN,b0+i*BS)),cx=Math.cos(p.a)*7,cz=Math.sin(p.a)*7;bandP.setXYZ(i*2,p.x-cx,p.y-9,p.z-cz);bandP.setXYZ(i*2+1,p.x+cx,p.y-9,p.z+cz)}bandP.needsUpdate=true;band.material.uniforms.s0.value=b0}},
     dispose(){for(const n of live)n.mesh.geometry.dispose();for(const t of texs)t.dispose();group.traverse(m=>{if(m.geometry&&m.geometry!==quad)m.geometry.dispose();if(m.material&&m.material!==treeMat)m.material.dispose()})}};
 }

@@ -47,6 +47,8 @@ p{margin:0}
 #way{left:50%;top:calc(22px + var(--t));width:min(34%,320px);height:6px;margin-left:calc(min(34%,320px)/-2);border-radius:3px;background:#0006}
 #way i{display:block;height:100%;width:0;border-radius:3px;background:#fff}
 #gauge{left:calc(14px + var(--l));bottom:calc(12px + var(--b));width:112px;height:112px;pointer-events:none}
+#karte{right:calc(12px + var(--r));top:calc(64px + var(--t));width:158px;height:110px;border-radius:8px;pointer-events:none}
+#gkarte{position:absolute;right:calc(18px + var(--r));top:50%;transform:translateY(-50%);width:min(44%,560px);aspect-ratio:27/18.8;max-height:calc(100% - 24px);border-radius:10px}#app:not(.wide) #gkarte{top:calc(12px + var(--t));transform:none;width:calc(100% - 36px);max-height:46%}
 #near{left:0;right:0;bottom:calc(14px + var(--b));text-align:center;font-size:30px;line-height:1;text-shadow:0 2px 8px #000c;color:var(--sand);pointer-events:none}
 #msg{left:0;right:0;top:23%;text-align:center;font:700 44px/1.05 "Saira Condensed",sans-serif;text-shadow:0 2px 10px #000c;padding:0 80px;pointer-events:none;text-wrap:balance}
 #msg small{display:block;font:600 18px/1.3 Saira,sans-serif;margin-top:6px}
@@ -122,6 +124,7 @@ p{margin:0}
     <div id="way" aria-hidden="true"><i id="done"></i></div>
     <div id="goal" hidden><i id="arrow"></i><span id="aim"></span></div>
     <div id="tools"><button id="skip" hidden>Überspringen</button><button id="zero">Nullstellen</button><button id="pause">Pause</button></div>
+    <canvas id="karte" aria-label="Karte der Strecke" hidden></canvas>
     <canvas id="gauge" aria-label="Kippanzeige"></canvas>
     <div id="near" class="num"></div>
     <div id="speed"><span class="num" id="kmh">0</span><small>km/h</small><small id="alt"></small></div>
@@ -139,7 +142,7 @@ p{margin:0}
         <div id="acts"><div id="stufen" role="group" aria-label="Schwierigkeit" hidden></div><button class="go" id="start">Abspringen</button></div></div>
       <div id="karten" role="group" aria-label="Missionen"></div>
     </section>
-    <section data-v="pause" hidden><div class="box"><h1>Pause</h1><p id="p-name"></p>
+    <section data-v="pause" hidden><canvas id="gkarte" aria-label="Karte der ganzen Strecke" hidden></canvas><div class="box"><h1>Pause</h1><p id="p-name"></p>
       <div class="row"><button class="go" id="resume">Weiterfliegen</button><button id="again">Neu starten</button></div>
       <div class="row"><button id="p-home">Missionen</button><button id="p-set">Einstellungen</button></div></div></section>
     <section data-v="result" hidden><div class="box"><div id="gross" role="img"></div><h1 id="head"></h1><p id="how"></p><div id="neu" hidden></div>

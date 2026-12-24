@@ -6,6 +6,7 @@ import * as muc from './city.js';
 import * as traum from './traum.js';
 import * as alpen from './alpen.js';
 import {createAlpen,SIZE as ALPEN} from './alpenbild.js';
+import {zeichneKarte} from './alpenkarte.js';
 import {createTraum,SIZE as TRAUM} from './traumbild.js';
 import {createCity,SIZES} from './stadt.js';
 import {createTon} from './musik.js';
@@ -23,11 +24,12 @@ const ANZUEGE=[['Rot',null,'#d8321a',0],['Blau',[.02,.16,.62],'#2a6fe0',3],['Gr�
 const MAXST=33; // 1 Schlucht + 1 Alpen + 5 München + 4 Stufen, je 3 Sterne
 
 /* ---------- Einstellungen und Spielstand ---------- */
-const cfg={stufe:1,roll:28,pitch:20,invert:false,sound:true,musik:true,fine:true,finger:false,schule:false,anzug:0};
+const cfg={stufe:1,roll:28,pitch:20,invert:false,sound:true,musik:true,fine:true,finger:false,gipfel:true,strecke:true,schule:false,anzug:0};
 let bests={},level=0,city=null,want=0;
 let mis=null,G=muc; // gewählte Mission (null = Schlucht oder Flugschule) und ihre Regeln
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('wing.cfg')||'{}'));bests=JSON.parse(localStorage.getItem('wing.zeiten')||'{}');const o=+localStorage.getItem('wing.best');if(o&&!bests.schlucht)bests.schlucht=o}catch(e){}
-const save=()=>{try{localStorage.setItem('wing.cfg',JSON.stringify(cfg));localStorage.setItem('wing.zeiten',JSON.stringify(bests))}catch(e){}};
+const zeigen=()=>{alpen.ZEIGE.gipfel=cfg.gipfel;alpen.ZEIGE.strecke=cfg.strecke};zeigen();
+const save=()=>{zeigen();try{localStorage.setItem('wing.cfg',JSON.stringify(cfg));localStorage.setItem('wing.zeiten',JSON.stringify(bests))}catch(e){}};
 const ton=createTon(cfg);
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
 const fmt=n=>Math.floor(n).toString().replace(/\B(?=(\d{3})+$)/g,'.');
@@ -45,7 +47,7 @@ function eintragen(v){const r=regel(level),k=key(r),old=bests[k],vor=summe(),rec
 /* ---------- Einstellungen ---------- */
 let view=null;
 const SETS=[['roll','In die Kurve legen','Winkel für volle Schräglage',12,45,4],['pitch','Stürzen und Abfangen','Winkel für vollen Sturz',10,34,2]];
-const WAHL=[['finger','Steuerung',()=>cfg.finger?'mit dem Finger':'durch Kippen'],['invert','Stürzen beim Kippen',()=>cfg.invert?'nach hinten':'nach vorne'],['musik','Musik',()=>cfg.musik?'an':'aus'],['sound','Wind und Klänge',()=>cfg.sound?'an':'aus'],['fine','Grafik',()=>cfg.fine?'hoch':'sparsam']];
+const WAHL=[['finger','Steuerung',()=>cfg.finger?'mit dem Finger':'durch Kippen'],['invert','Stürzen beim Kippen',()=>cfg.invert?'nach hinten':'nach vorne'],['musik','Musik',()=>cfg.musik?'an':'aus'],['sound','Wind und Klänge',()=>cfg.sound?'an':'aus'],['fine','Grafik',()=>cfg.fine?'hoch':'sparsam'],['gipfel','Gipfelnamen im Königsflug',()=>cfg.gipfel?'an':'aus'],['strecke','Strecke im Königsflug',()=>cfg.strecke?'eingeblendet':'aus']];
 $('sets').innerHTML=SETS.map(([k,n,d])=>`<div class="set"><span>${n}<small>${d}</small></span><button id="${k}-m" aria-label="${n}: kleinerer Winkel">−</button><div class="num" id="${k}-v"></div><button id="${k}-p" aria-label="${n}: größerer Winkel">+</button></div>`).join('')
  +WAHL.map(([k,n])=>`<div class="set"><span>${n}</span><button class="wide" id="w-${k}"></button></div>`).join('')+'<div class="set"><span>Spielstand</span><button class="wide" id="weg">Löschen</button></div>';
 const showSets=()=>{for(const [k] of SETS)$(k+'-v').textContent=cfg[k]+'°';for(const[k,,f]of WAHL)$('w-'+k).textContent=f();$('weg').textContent='Löschen'};
@@ -208,9 +210,11 @@ function ziel(){const r=regel(level);if(level===SCHULE)return'Übung '+Math.min(
   if(r.art==='abstand')return'Triff die Mitte';
   if(r.art==='punkte'){const n=sterne(r,pts);return n===3?'Gold sicher':`${MED[n+1]} ab ${fmt([r.bronze,r.silber,r.gold][n])}`}
   const n=sterne(r,time);return n?`${MED[n]} bis ${clock([0,r.bronze,r.silber,r.gold][n])}`:'Flieg ins Ziel'}
+let kartenBild=0; // die kleine Karte wird nur bei jedem fünften Bild neu gezeichnet
 function hud(now){
   const T=mis?.up,A=mis?.tour,S=level===SCHULE;
   set('kmh',String(Math.round((st.v+(st.wind||0))*3.6)));set('alt',T?st.stage+' von '+traum.GATES.length+' Toren':Math.max(0,Math.round(st.h))+' m über Grund'+(A?', Ring '+Math.min(alpen.GATES.length,st.stage+1)+'/'+alpen.GATES.length:''));set('pts',mis?clock(time):S?'Flugschule':fmt(pts));set('best',ziel());
+  $('karte').hidden=!A||!cfg.strecke||!!st.chute;if(!$('karte').hidden&&kartenBild++%5===0)zeichneKarte($('karte'),st,false);
   $('goal').hidden=!mis;if(mis){const t=G.target(st),dx=t.x-st.x,dz=t.z-st.z,a=wrap(Math.atan2(dx,-dz)-st.dir);set('aim',t.name+' '+(A&&Math.hypot(dx,dz)>995?(Math.hypot(dx,dz)/1000).toFixed(1).replace('.',',')+' km':Math.round(Math.hypot(dx,dz)/10)*10+' m'));$('arrow').style.transform=`rotate(${a}rad)`}
   $('done').style.width=clamp(T?st.s/traum.LEN*100:A?st.s/alpen.LEN*100:mis?time/muc.M.limit*100:S?lek/UEB.length*100:(st.s-START)/(FINISH-START)*100,0,100)+'%';
   set('near',phase==='run'&&!S&&!dead&&!st.chute&&st.clear<NEAR?Math.max(1,Math.round(st.clear))+' m'+(!mis&&mult>=2?'  ×'+Math.floor(mult):''):'');
@@ -234,7 +238,7 @@ const klang=()=>ton.tick({welt:mis?(mis.up?'traum':mis.tour?'schlucht':'stadt'):
 
 /* ---------- Menü ---------- */
 let back='home';
-function show(v){const m=$('menu');m.dataset.view=v;for(const s of m.children)s.hidden=s.dataset.v!==v;if(v==='home')karten();if(v==='settings')showSets();if(v==='suit')anzugMenue()}
+function show(v){$('gkarte').hidden=v!=='pause'||!mis?.tour;const m=$('menu');m.dataset.view=v;for(const s of m.children)s.hidden=s.dataset.v!==v;if(v==='home')karten();if(v==='settings')showSets();if(v==='suit')anzugMenue()}
 const hin=v=>()=>{back=$('menu').dataset.view;show(v);ton.knopf()};
 $('b-suit').onclick=hin('suit');$('b-set').onclick=$('p-set').onclick=hin('settings');$('b-info').onclick=hin('info');
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>show(back);
@@ -293,7 +297,7 @@ async function go(){
     began=true;phase='count';count=3;auto={};findHold();view.snap();$('menu').hidden=true;$('hud').hidden=false;layout();
   }finally{busy=false;if(phase==='menu')$('start').textContent=label}
 }
-function pause(){if(phase==='menu')return;phase='menu';los();$('hud').hidden=true;$('menu').hidden=false;if(!result){$('p-name').textContent=title(level)+(mis?.up?', '+traum.S.name:'');show('pause')}
+function pause(){if(phase==='menu')return;phase='menu';los();$('hud').hidden=true;$('menu').hidden=false;if(!result){$('p-name').textContent=title(level)+(mis?.up?', '+traum.S.name:'');show('pause');if(mis?.tour)zeichneKarte($('gkarte'),st,true)}
   try{lock?.release();lock=null;$('awake').pause()}catch(e){}}
 $('start').onclick=$('resume').onclick=go;
 $('again').onclick=()=>{reset();go()};
