@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Schluchtflug</title>
-<meta name="description" content="Wingsuit-Flug durch Kippen des Handys: durch die Felsschlucht, von der Zugspitze nach Neuschwanstein, auf Entdeckerflug mit Fragen über die Alpen, über München und durch eine Fantasiewelt. Kostenlos im Browser, ohne Konto.">
+<meta name="description" content="Wingsuit-Flug durch Kippen des Handys: durch die Felsschlucht, von der Zugspitze nach Neuschwanstein, vom Tegelberg zum Eibsee, über München und durch eine Fantasiewelt. Kostenlos im Browser, ohne Konto.">
 <link rel="canonical" href="https://bderix.github.io/Wingsuit/">
 <link rel="icon" href="icon-32.png" sizes="32x32"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Schluchtflug"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta property="og:title" content="Schluchtflug"><meta property="og:description" content="Wingsuit-Flug durch Kippen des Handys: durch die Felsschlucht, von der Zugspitze nach Neuschwanstein, auf Entdeckerflug mit Fragen über die Alpen, über München und durch eine Fantasiewelt. Kostenlos im Browser, ohne Konto."><meta property="og:type" content="website"><meta property="og:url" content="https://bderix.github.io/Wingsuit/"><meta property="og:image" content="https://bderix.github.io/Wingsuit/teilen.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Schluchtflug"><meta property="og:description" content="Wingsuit-Flug durch Kippen des Handys: durch die Felsschlucht, von der Zugspitze nach Neuschwanstein, vom Tegelberg zum Eibsee, über München und durch eine Fantasiewelt. Kostenlos im Browser, ohne Konto."><meta property="og:type" content="website"><meta property="og:url" content="https://bderix.github.io/Wingsuit/"><meta property="og:image" content="https://bderix.github.io/Wingsuit/teilen.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#35160e">
 <style>
@@ -52,11 +52,10 @@ p{margin:0}
 #near{left:0;right:0;bottom:calc(14px + var(--b));text-align:center;font-size:30px;line-height:1;text-shadow:0 2px 8px #000c;color:var(--sand);pointer-events:none}
 #msg{left:0;right:0;top:23%;text-align:center;font:700 44px/1.05 "Saira Condensed",sans-serif;text-shadow:0 2px 10px #000c;padding:0 80px;pointer-events:none;text-wrap:balance}
 #msg small{display:block;font:600 18px/1.3 Saira,sans-serif;margin-top:6px}
-#quiz{left:calc(134px + var(--l));right:calc(150px + var(--r));bottom:calc(8px + var(--b));max-width:600px;margin:0 auto;background:var(--deep);border-radius:10px;padding:6px 10px 8px;text-align:center;pointer-events:none;text-wrap:balance}
-#quiz b{display:block;font:600 17px/1.2 Saira,sans-serif}#quiz p{font:400 15px/1.27 Saira,sans-serif;margin-top:2px}#quiz.ja b{color:#8fe39b}#quiz.nein b{color:var(--sand)}
-#q-wahl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:5px}#q-wahl span{border-radius:7px;padding:4px 6px;font:600 15px/1.12 Saira,sans-serif;color:#1b0a06;display:grid;place-items:center;min-height:30px}
-#q-wahl span:first-child{background:#5cc0ff}#q-wahl span:last-child{background:#ffcf33}
-#hud.frage #near{display:none}#app:not(.wide) #quiz{left:12px;right:12px;bottom:calc(140px + var(--b))}
+#fakt{left:calc(134px + var(--l));right:calc(150px + var(--r));bottom:calc(8px + var(--b));width:fit-content;max-width:600px;margin:0 auto;background:var(--deep);border-radius:10px;padding:6px 14px 8px;text-align:center;pointer-events:none;text-wrap:balance;animation:auf .4s}
+#fakt b{display:block;font:600 17px/1.2 Saira,sans-serif;color:var(--sand)}#fakt p{font:400 15px/1.27 Saira,sans-serif;margin-top:2px}
+@keyframes auf{from{opacity:0}}
+#hud.mitfakt #near{display:none}#app:not(.wide) #fakt{left:12px;right:12px;bottom:calc(140px + var(--b))}
 #lost{left:50%;top:72px;transform:translateX(-50%);background:var(--red);padding:8px 16px;border-radius:8px;font-weight:600;width:max-content;max-width:80%}
 #goal{left:50%;top:calc(38px + var(--t));transform:translateX(-50%);display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap;background:var(--deep);border-radius:8px;padding:3px 12px;pointer-events:none}
 #goal i{width:0;height:0;border:9px solid transparent;border-bottom:18px solid var(--sand);border-top:0}
@@ -104,8 +103,8 @@ p{margin:0}
 .set button.wide{grid-column:2/-1;font-size:16px}
 #app.wide #sets{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}
 #info h2{font:600 17px/1.3 Saira,sans-serif;margin:14px 0 2px}#info h2:first-child{margin-top:0}#info p{max-width:44em;font-size:15px}
-#buch h2{font:600 17px/1.3 Saira,sans-serif;margin:16px 0 2px}#buch>p{font-size:15px;max-width:46em}#buch article{border-top:1px solid #fff3;padding:9px 0 10px;max-width:46em;font-size:15px}
-#buch h3{font:600 16px/1.3 Saira,sans-serif;margin:0 0 2px}#buch h3 span{color:var(--sand)}#buch article p+p{margin-top:4px}#buch a,#buch .zu{font-size:13px;opacity:.85}#buch article.neu{border-left:4px solid #ffc53d;padding-left:10px}
+#buch h2{font:600 17px/1.3 Saira,sans-serif;margin:16px 0 4px;color:var(--sand)}#buch h2:first-child{margin-top:0}#buch article{border-top:1px solid #fff3;padding:8px 0 10px;max-width:46em;font-size:15px}
+#buch h3{font:600 16px/1.3 Saira,sans-serif;margin:0 0 2px}#buch a{font-size:13px;opacity:.85}
 #anzuege{display:flex;flex-wrap:wrap;gap:8px}
 .anzug{width:92px;height:76px;padding:6px;display:grid;justify-items:center;align-content:center;gap:5px;font-size:13px}.anzug[aria-pressed=true]{background:#fff;color:#35160e}
 .anzug i{width:34px;height:34px;border-radius:50%}.anzug[data-zu] i{opacity:.35}.anzug span{display:flex;gap:4px;align-items:center}.anzug svg{width:13px;height:13px}
@@ -146,7 +145,7 @@ input:focus-visible,select:focus-visible{outline:3px solid var(--sand);outline-o
     <div id="way" aria-hidden="true"><i id="done"></i></div>
     <div id="goal" hidden><i id="arrow"></i><span id="aim"></span></div>
     <div id="tools"><button id="skip" hidden>Überspringen</button><button id="zero">Nullstellen</button><button id="pause">Pause</button></div>
-    <div id="quiz" role="status" hidden><b id="q-text"></b><p id="q-mehr"></p><div id="q-wahl"><span></span><span></span></div></div>
+    <div id="fakt" role="status" hidden><b id="f-titel"></b><p id="f-text"></p></div>
     <canvas id="karte" aria-label="Karte der Strecke" hidden></canvas>
     <canvas id="gauge" aria-label="Kippanzeige"></canvas>
     <div id="near" class="num"></div>
@@ -163,14 +162,14 @@ input:focus-visible,select:focus-visible{outline:3px solid var(--sand);outline-o
         <button id="b-set" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
         <button id="b-info" aria-label="Über das Spiel"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7v.1"/></svg></button></div>
       <div class="mid"><div id="brief"><h1 id="name"></h1><p id="text"></p><p id="ziele"></p></div>
-        <div id="acts"><div id="stufen" role="group" aria-label="Schwierigkeit" hidden></div><button id="b-buch" hidden></button><button class="go" id="start">Abspringen</button></div></div>
+        <div id="acts"><div id="stufen" role="group" aria-label="Schwierigkeit" hidden></div><button id="b-buch" hidden>Fakten nachlesen</button><button class="go" id="start">Abspringen</button></div></div>
       <div id="karten" role="group" aria-label="Missionen"></div>
     </section>
     <section data-v="pause" hidden><canvas id="gkarte" aria-label="Karte der ganzen Strecke" hidden></canvas><div class="box"><h1>Pause</h1><p id="p-name"></p>
       <div class="row"><button class="go" id="resume">Weiterfliegen</button><button id="again">Neu starten</button></div>
       <div class="row"><button id="p-home">Missionen</button><button id="p-set">Einstellungen</button></div></div></section>
     <section data-v="result" hidden><div class="box"><div id="gross" role="img"></div><h1 id="head"></h1><p id="how"></p><div id="neu" hidden></div>
-      <div class="row"><button class="go" id="r-main"></button><button id="r-two"></button><button id="r-buch" hidden>Wissensbuch</button></div>
+      <div class="row"><button class="go" id="r-main"></button><button id="r-two"></button></div>
       <div class="row"><button id="r-ein">In die Bestenliste</button><button id="r-liste">Bestenliste</button><button id="r-home">Missionen</button><button id="r-share">Teilen</button></div></div></section>
     <section data-v="suit" hidden><div class="top"><b>Anzug wählen</b><button data-back>Zurück</button></div><div class="box"><div id="anzuege"></div><p id="a-text"></p></div></section>
     <section data-v="eintrag" hidden><div class="top"><b>In die Bestenliste</b><button data-back>Zurück</button></div>
@@ -178,12 +177,12 @@ input:focus-visible,select:focus-visible{outline:3px solid var(--sand);outline-o
     <section data-v="liste" hidden><div class="top"><b>Bestenliste</b><select id="l-mission" aria-label="Mission"></select><button data-back>Zurück</button></div>
       <div id="l-art" role="group" aria-label="Auswahl"><button data-b="welt">Welt</button><button data-b="woche">Diese Woche</button><button data-b="land" id="l-land"></button><button data-b="laender">Länder</button><button data-b="geraet">Gerät</button></div>
       <p id="l-kopf" role="status"></p><div class="scroll"><ol id="l-zeilen"></ol></div></section>
-    <section data-v="buch" hidden><div class="top"><b>Wissensbuch</b><button data-back>Zurück</button></div><div class="scroll" id="buch"></div></section>
+    <section data-v="buch" hidden><div class="top"><b>Fakten zur Umgebung</b><button data-back>Zurück</button></div><div class="scroll" id="buch"></div></section>
     <section data-v="settings" hidden><div class="top"><b>Einstellungen</b><button data-back>Zurück</button></div><div class="scroll" id="sets"></div></section>
     <section data-v="info" hidden><div class="top"><b>Über das Spiel</b><button data-back>Zurück</button></div><div class="scroll" id="info">
       <h2>So fliegst du</h2><p>Halte das Handy quer. Nach vorne kippen heißt stürzen, nach hinten abfangen, seitlich legst du dich in die Kurve. Kippst du dabei nach vorne, wird die Kurve enger. Mit „Nullstellen“ wird deine aktuelle Haltung zum Geradeausflug. Ohne Lagesensor steuerst du mit dem Finger oder den Pfeiltasten.</p>
-      <h2>Datenschutz</h2><p>Das Spiel hat keine Konten, keine Werbung, keine Cookies und keine Auswertung. Einstellungen, Medaillen, Bestzeiten und das Wissensbuch bleiben nur auf diesem Gerät. Der Lagesensor wird nur zum Steuern gelesen und nirgendwohin geschickt.<span id="netz" hidden> Nur wenn du dich in die Bestenliste einträgst, werden Name, Land, Ergebnis, Datum und eine zufällige Gerätekennung bei Cloudflare gespeichert. Name, Land, Ergebnis und Datum sind öffentlich. Mit „Spielstand löschen“ in den Einstellungen verschwinden auch deine Einträge dort. Beim Abruf verarbeitet Cloudflare technische Daten wie die IP-Adresse, siehe <a href="https://www.cloudflare.com/de-de/privacypolicy/" target="_blank" rel="noopener">Datenschutzerklärung von Cloudflare</a>.</span><span id="hoster"> Die Seite liegt bei GitHub Pages. GitHub verarbeitet beim Aufruf technische Daten wie die IP-Adresse, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</span></p>
-      <h2>Quellen</h2><p>Gebäude, Gelände und Luftbilder von München und den bayerischen Alpen: <a href="https://www.geodaten.bayern.de" target="_blank" rel="noopener">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, bearbeitet. Die Fassaden sind erzeugt. Tirol und Umland: enthält veränderte <a href="https://sentinels.copernicus.eu" target="_blank" rel="noopener">Copernicus-Sentinel-Daten</a> 2019, Höhen aus <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (unter anderem data.gv.at, EU-DEM, SRTM), bearbeitet. Fels und Himmel: Poly Haven. Gras: ambientCG. Bäume: ez-tree. 3D-Technik: three.js. Schrift: Saira. Die Quellen zu den Fragen im Entdeckerflug stehen im Wissensbuch.<span id="lizenz"> <a href="LIZENZEN.txt" target="_blank">Alle Lizenzen</a>.</span></p>
+      <h2>Datenschutz</h2><p>Das Spiel hat keine Konten, keine Werbung, keine Cookies und keine Auswertung. Einstellungen, Medaillen und Bestzeiten bleiben nur auf diesem Gerät. Der Lagesensor wird nur zum Steuern gelesen und nirgendwohin geschickt.<span id="netz" hidden> Nur wenn du dich in die Bestenliste einträgst, werden Name, Land, Ergebnis, Datum und eine zufällige Gerätekennung bei Cloudflare gespeichert. Name, Land, Ergebnis und Datum sind öffentlich. Mit „Spielstand löschen“ in den Einstellungen verschwinden auch deine Einträge dort. Beim Abruf verarbeitet Cloudflare technische Daten wie die IP-Adresse, siehe <a href="https://www.cloudflare.com/de-de/privacypolicy/" target="_blank" rel="noopener">Datenschutzerklärung von Cloudflare</a>.</span><span id="hoster"> Die Seite liegt bei GitHub Pages. GitHub verarbeitet beim Aufruf technische Daten wie die IP-Adresse, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</span></p>
+      <h2>Quellen</h2><p>Gebäude, Gelände und Luftbilder von München und den bayerischen Alpen: <a href="https://www.geodaten.bayern.de" target="_blank" rel="noopener">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, bearbeitet. Die Fassaden sind erzeugt. Tirol und Umland: enthält veränderte <a href="https://sentinels.copernicus.eu" target="_blank" rel="noopener">Copernicus-Sentinel-Daten</a> 2019, Höhen aus <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (unter anderem data.gv.at, EU-DEM, SRTM), bearbeitet. Fels und Himmel: Poly Haven. Gras: ambientCG. Bäume: ez-tree. 3D-Technik: three.js. Schrift: Saira. Die Quellen der Fakten zur Umgebung stehen unter „Fakten nachlesen“ bei den Alpen-Missionen.<span id="lizenz"> <a href="LIZENZEN.txt" target="_blank">Alle Lizenzen</a>.</span></p>
       <h2>Sicherheit</h2><p>Spiel im Sitzen oder an einem freien Platz, nicht im Straßenverkehr. Wingsuit-Fliegen ist in Wirklichkeit lebensgefährlich, dieses Spiel ist keine Anleitung dafür.</p></div></section>
   </div>
   <div id="note" role="alert" hidden><p id="n-text"></p><div class="row"><button id="n-a"></button><button id="n-b">Schließen</button></div></div>

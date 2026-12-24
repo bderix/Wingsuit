@@ -4,9 +4,9 @@ import {fresh,move} from './flight.js';
 const KOENIG={id:'alpen',name:'Königsflug',region:'alpen',tour:true,art:'zeit',gold:410,silber:440,bronze:500,
   text:'Spring bei Garmisch von der Zugspitze, flieg über Eibsee und Schloss Linderhof und lande unter Schloss Neuschwanstein. Der Föhn trägt dich über die Berge, das dauert rund sieben Minuten.',
   goal:{x:-9120,z:-7440,r:36,name:'Schlosswiese'}};
-// Zweite Alpen-Mission: Unterwegs stehen Fragen (wissen.js), zwei Tore nebeneinander sind die Antworten
-const ENTDECKER={id:'wissen',name:'Entdeckerflug',region:'alpen',tour:true,quiz:10,art:'zeit',gold:440,silber:480,bronze:540,
-  text:'Vom Tegelberg an Neuschwanstein vorbei bis zum Eibsee. Unterwegs warten zehn Fragen über die Alpen. Flieg durch das Tor mit der richtigen Antwort, danach erfährst du, was dahintersteckt.',
+// Zweite Alpen-Mission, andere Richtung und ruhigeres Tempo. Die Fakten zur Umgebung stehen in wissen.js
+const ENTDECKER={id:'wissen',name:'Entdeckerflug',region:'alpen',tour:true,ruhig:true,art:'zeit',gold:440,silber:480,bronze:540,
+  text:'Vom Tegelberg an Neuschwanstein vorbei bis zum Eibsee. Unterwegs erfährst du Wissenswertes über Schlösser, Berge und Tiere der Alpen.',
   goal:{x:6640,z:1850,r:40,name:'Loisachwiese'}};
 export const MISSIONEN=[KOENIG,ENTDECKER];export let M=KOENIG;
 export function setMission(m){if(M===m)return;M=m;if(D)strecke()}
@@ -50,12 +50,8 @@ export let ORTE=ORTE_K;
 // Bekannte Gipfel: Name, amtliche Höhe, Lage. Die Lage ist der höchste Punkt im Gelände (geprüft: höchstens gut 50 m Höhenunterschied, im Kerngebiet unter 20 m)
 export const GIPFEL=[['Zugspitze',2962,9822,8118],['Alpspitze',2628,14433,7075],['Hochwanner',2744,15104,10784],['Dreitorspitze',2682,20226,10110],['Großer Waxenstein',2277,12542,5282],['Hohe Munde',2662,16510,16127],['Daniel',2340,1762,7042],['Ehrwalder Sonnenspitze',2417,5122,14205],['Kramerspitz',1985,14146,-1539],['Wank',1780,21376,-1920],['Frieder',2050,7522,-3006],['Kreuzspitze',2185,4320,-3295],['Geierköpfe',2161,1150,-2562],['Notkarspitze',1889,14622,-6718],['Ettaler Manndl',1633,17918,-10242],['Große Klammspitze',1924,2006,-6530],['Hochplatte',2082,-1397,-6182],['Hoher Straußberg',1933,-4978,-5142],['Säuling',2047,-7896,-4110],['Tegelberg',1881,-5566,-6878]];
 export const ZEIGE={gipfel:true,strecke:true}; // Einstellungen: Gipfelnamen, Streckenband mit Karte
-export const DS=20;export let W=null,LEN=1,GATES=[],F0=0,F1=0,ZIEL=0,RINGE=0;let ortS=[];
+export const DS=20;export let W=null,LEN=1,GATES=[],F0=0,F1=0,ZIEL=0;let ortS=[];
 export function at(s){const f=clamp(s/DS,0,W.n-1.001),i=f|0,t=f-i,L=a=>a[i]+(a[i+1]-a[i])*t;const dx=W.x[i+1]-W.x[i],dy=W.y[i+1]-W.y[i],dz=W.z[i+1]-W.z[i],h=Math.hypot(dx,dz);return{x:L(W.x),y:L(W.y),z:L(W.z),a:Math.atan2(dx,-dz),g:Math.atan2(-dy,h)}}
-// Antwort-Tore: Halbmesser und Abstand von der Mitte. QUIZ.links[k] = die richtige Antwort k steht links
-export const TOR={r:38,ab:47},QUIZ={links:[]};
-const seite=(g,l)=>{const d=l?-TOR.ab:TOR.ab;return{x:g.x+Math.cos(g.a)*d,y:g.y,z:g.z+Math.sin(g.a)*d}}; // Mitte des linken oder rechten Tors
-export {seite};
 function strecke(){
   const E=M===ENTDECKER;ORTE=E?ORTE_E:ORTE_K;
   const P=E?WEG_E:WEG_K,cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),R=[],mark=[];
@@ -69,25 +65,25 @@ function strecke(){
   for(let i=n-2;i>=0;i--)if(i)W.y[i]=Math.max(W.y[i],W.y[i+1]-up(i)*DS); // rechtzeitig steigen
   for(let i=1;i<n;i++)W.y[i]=Math.max(W.y[i],W.y[i-1]-dn(i)*DS); // nicht zu steil fallen
   for(let r=0;r<12;r++){let q=W.y[0];for(let i=1;i<n-1;i++){const o=W.y[i];W.y[i]=(q+2*o+W.y[i+1])/4;q=o}}
-  GATES=[];ZIEL=S[mark[P.length-2]]-20;if(E)ZIEL=LEN-240;const put=(s,r,q)=>{const p=at(s),c=Math.cos(p.g);GATES.push({s,...p,r,nx:Math.sin(p.a)*c,ny:-Math.sin(p.g),nz:-Math.cos(p.a)*c,q})};
-  RINGE=0;if(E){ // zehn Fragen, dazwischen je zwei bis drei Ringe
+  GATES=[];ZIEL=S[mark[P.length-2]]-20;if(E)ZIEL=LEN-240;const put=(s,r)=>{const p=at(s),c=Math.cos(p.g);GATES.push({s,...p,r,nx:Math.sin(p.a)*c,ny:-Math.sin(p.g),nz:-Math.cos(p.a)*c})};
+  if(E){ // gleichmäßig verteilte Ringe entlang der Orte
     const q=[S[mark[3]]+150];for(let k=0;k<9;k++)q.push(lerp(S[mark[12]],S[mark[37]]+150,k/8));
     put(620,34);put(1250,34);
-    q.forEach((s,k)=>{put(s,TOR.r,k);const e=q[k+1]??ZIEL+(ZIEL-s)/4,n=k===9?3:k?2:3;for(let i=1;i<=n;i++)put(lerp(s,e,i/(n+1)),k?40:32)});RINGE=GATES.length-10;return}
+    q.forEach((s,k)=>{put(s,k?46:36);const e=q[k+1]??ZIEL+(ZIEL-s)/4,n=k===9?3:k?2:3;for(let i=1;i<=n;i++)put(lerp(s,e,i/(n+1)),k?40:32)});return}
   const br=S[mark[34]],end=ZIEL;
   for(let s=620;s<F0-250;s+=560)put(s,30);
   for(let s=F0+120;s<F1-300;s+=(F1-F0-420)/23)put(s,46);
   for(let s=F1+120;s<br-120;s+=430)put(s,30);
-  put(br,24);put(br+330,26);put(S[mark[38]],28);put(S[mark[39]]+60,30);put(end,30);RINGE=GATES.length;
+  put(br,24);put(br+330,26);put(S[mark[38]],28);put(S[mark[39]]+60,30);put(end,30);
 }
-const boe=()=>M.quiz?[72,22]:[98,28]; // Föhn und Schub durch Ringe, m/s. Im Entdeckerflug ruhiger, damit Zeit zum Lesen bleibt
+const boe=()=>M.ruhig?[72,22]:[98,28]; // Föhn und Schub durch Ringe, m/s. Im Entdeckerflug ruhiger, damit Zeit zum Lesen bleibt
 const wind=s=>smooth(F0-250,F0+250,s)*(1-smooth(F1-700,F1+150,s)); // hier weht der Föhn
 const hang=s=>smooth(F1-700,F1+100,s)*(1-smooth(ZIEL-60,ZIEL+60,s))*.8; // Hangaufwind in der Pöllatschlucht und am Schloss
 
 /* ---------- Flug ---------- */
-export function place(st,k=0){const s=k?GATES[k-1].s:0,p=at(s);Object.assign(st,fresh(),{x:p.x,y:p.y,z:p.z,dir:p.a,gam:k?p.g:.35,v:k?42:24,s,stage:k,wind:0,lift:0,schub:0,hitN:st.hitN&&k?st.hitN:0,done:null,note:null,ort:k?null:ORTE[0][0],oi:ortS.filter(o=>o<=s).length,bonus:false,over:0});st.h=st.y-ground(st.x,st.z);st.wind=wind(s)*boe()[0]*.97;if(!k){st.recht=0;for(let i=0;i<(M.quiz||0);i++)QUIZ.links[i]=Math.random()<.5}return st}
+export function place(st,k=0){const s=k?GATES[k-1].s:0,p=at(s);Object.assign(st,fresh(),{x:p.x,y:p.y,z:p.z,dir:p.a,gam:k?p.g:.35,v:k?42:24,s,stage:k,wind:0,lift:0,schub:0,hitN:st.hitN&&k?st.hitN:0,done:null,note:null,ort:k?null:ORTE[0][0],oi:ortS.filter(o=>o<=s).length,bonus:false,over:0});st.h=st.y-ground(st.x,st.z);st.wind=wind(s)*boe()[0]*.97;return st}
 export const respawn=st=>place(st,st.stage);
-export const target=st=>{const g=GATES[st.stage];return g?{x:g.x,y:g.y,z:g.z,name:g.q===undefined?'Ring':'Frage '+(g.q+1)}:M.goal};
+export const target=st=>{const g=GATES[st.stage];return g?{x:g.x,y:g.y,z:g.z,name:'Ring '+(st.stage+1)}:M.goal};
 export function step(st,steer,pitch,dt){
   const x0=st.x,y0=st.y,z0=st.z;st.note=null;st.ort=null;st.hit=null;
   if(st.chute>0){ // am Schirm wie in München
@@ -108,11 +104,10 @@ export function step(st,steer,pitch,dt){
   const t=GATES[st.stage];
   if(t){const a=(x0-t.x)*t.nx+(y0-t.y)*t.ny+(z0-t.z)*t.nz,c=(st.x-t.x)*t.nx+(st.y-t.y)*t.ny+(st.z-t.z)*t.nz;
     if(a<0&&c>=0&&a>-40||st.s>t.s+60){const f=a<0&&c>=0?a/(a-c):1,ab=p=>Math.hypot(lerp(x0,st.x,f)-p.x,lerp(y0,st.y,f)-p.y,lerp(z0,st.z,f)-p.z),q=ab(t);
-      if(t.q!==undefined){const l=ab(seite(t,true)),r=ab(seite(t,false));st.frage=t.q;if(Math.min(l,r)>t.r)st.note='keine';else if(l<r===QUIZ.links[t.q]){st.note='richtig';st.recht++;st.schub=1;st.v+=3}else st.note='falsch';st.stage++}
-      else if(q<t.r){st.note='ring';st.hitN++;st.schub=1;st.v+=2;st.stage++}else{st.note='miss';st.stage++}}}
-  if(!M.quiz){const p=bridge(x0,y0,z0),q=bridge(st.x,st.y,st.z);if(p.v*q.v<0&&Math.abs(q.u)<BRIDGE.half&&st.y<BRIDGE.y&&!st.bonus){st.bonus=true;st.note='bridge'}}
+      if(q<t.r){st.note='ring';st.hitN++;st.schub=1;st.v+=2;st.stage++}else{st.note='miss';st.stage++}}}
+  if(!M.ruhig){const p=bridge(x0,y0,z0),q=bridge(st.x,st.y,st.z);if(p.v*q.v<0&&Math.abs(q.u)<BRIDGE.half&&st.y<BRIDGE.y&&!st.bonus){st.bonus=true;st.note='bridge'}}
   const d=Math.hypot(st.x-M.goal.x,st.z-M.goal.z);
-  if(st.stage>=GATES.length&&!st.chute&&d<(M.quiz?Math.min(230,(st.y-ground(M.goal.x,M.goal.z))*1.9+20):230)&&st.y-ground(M.goal.x,M.goal.z)<120)st.chute=.01;
+  if(st.stage>=GATES.length&&!st.chute&&d<(M.ruhig?Math.min(230,(st.y-ground(M.goal.x,M.goal.z))*1.9+20):230)&&st.y-ground(M.goal.x,M.goal.z)<120)st.chute=.01;
   if(st.chute>0){if(st.y<=top(st.x,st.z)+1.1)st.done=d<=M.goal.r?'ziel':'daneben';return}
   const w=Math.cos(st.bank)*.8,q=Math.sin(st.bank)*.8,cx=Math.cos(st.dir),cz=Math.sin(st.dir);
   if(solid(st.x,st.y-.35,st.z)||solid(st.x+cx*w,st.y-q,st.z+cz*w)||solid(st.x-cx*w,st.y+q,st.z-cz*w))st.hit=LAKES.some(l=>Math.abs(g-l[4])<.05&&st.x>l[0]&&st.x<l[2]&&st.z>l[1]&&st.z<l[3])?'wasser':'fels';
@@ -124,7 +119,6 @@ export const inGoal=(x,z)=>Math.hypot(x-M.goal.x,z-M.goal.z)/M.goal.r;
 export function pilot(st,m={}){
   const f=Math.max(wind(st.s),hang(st.s)),trim=lerp(.22,.03,f),V=st.v+st.wind,end=st.stage>=GATES.length;let p=at(Math.min(LEN,st.s+Math.max(45,V*(m.look||1.05))));
   if(end)p={...M.goal,y:ground(M.goal.x,M.goal.z)+(st.chute?0:85)};
-  {const g=GATES[st.stage];if(g?.q!==undefined&&g.s-st.s<700){const l=m.falsch?!QUIZ.links[g.q]:QUIZ.links[g.q],k=smooth(700,350,g.s-st.s)*(l?-1:1)*TOR.ab;p.x+=Math.cos(g.a)*k;p.z+=Math.sin(g.a)*k}}
   const dx=p.x-st.x,dz=p.z-st.z,E=Math.hypot(dx,dz);let e=Math.atan2(dx,-dz)-st.dir;e=Math.atan2(Math.sin(e),Math.cos(e));
   if(st.chute){const need=E/Math.max(4,(st.y-ground(M.goal.x,M.goal.z))/5.2);return[clamp(e*1.6,-1,1),clamp((need-11)/5,-1,1)]}
   const g=Math.atan2(st.y-p.y,E);return[clamp(e*2.6,-1,1),clamp(g>trim?(g-trim)/(.95-trim):(g-trim)/(trim+.24),-1,1)]}

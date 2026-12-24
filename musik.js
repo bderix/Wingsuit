@@ -37,7 +37,7 @@ export function createTon(cfg,AC=self.AudioContext||self.webkitAudioContext){
   function tick(o,horizont=.35){
     if(!c)return;const t=c.currentTime,S=STUECKE[o.welt]||STUECKE.schlucht;
     if(o.welt!==welt){welt=o.welt;n16=0}
-    lautheit+=(o.spannung-lautheit)*.03;mus.gain.setTargetAtTime(cfg.musik?(o.leise?.28:o.fliegt?.8:.85):0,t,.25);
+    lautheit+=(o.spannung-lautheit)*.03;mus.gain.setTargetAtTime(cfg.musik?(o.fliegt?.8:.85):0,t,.25);
     if(next<t-.2)next=t+.05;
     while(next<t+horizont){if(cfg.musik)schritt(next,S,o.fliegt?Math.max(.12,lautheit):0);next+=60/S.bpm/4;n16++}
     fx.gain.setTargetAtTime(cfg.sound?1:0,t,.05);const k=o.tempo,n=o.nah,an=o.wind?(cfg.musik?.7:1):0,z=(p,v,s)=>p.setTargetAtTime(v,t,s);
