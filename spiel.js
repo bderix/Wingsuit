@@ -7,6 +7,7 @@ import * as traum from './traum.js';
 import * as alpen from './alpen.js';
 import {createAlpen,SIZE as ALPEN} from './alpenbild.js';
 import {zeichneKarte} from './alpenkarte.js';
+import * as rang from './rangliste.js';
 import {createTraum,SIZE as TRAUM} from './traumbild.js';
 import {createCity,SIZES} from './stadt.js';
 import {createTon} from './musik.js';
@@ -45,7 +46,7 @@ function eintragen(v){const r=regel(level),k=key(r),old=bests[k],vor=summe(),rec
   const neu=ANZUEGE.find(a=>a[3]>vor&&a[3]<=summe());return{r,old,rec,n:sterne(r,v),neu}}
 
 /* ---------- Einstellungen ---------- */
-let view=null;
+let view=null;$('netz').hidden=!rang.ONLINE;
 const SETS=[['roll','In die Kurve legen','Winkel für volle Schräglage',12,45,4],['pitch','Stürzen und Abfangen','Winkel für vollen Sturz',10,34,2]];
 const WAHL=[['finger','Steuerung',()=>cfg.finger?'mit dem Finger':'durch Kippen'],['invert','Stürzen beim Kippen',()=>cfg.invert?'nach hinten':'nach vorne'],['musik','Musik',()=>cfg.musik?'an':'aus'],['sound','Wind und Klänge',()=>cfg.sound?'an':'aus'],['fine','Grafik',()=>cfg.fine?'hoch':'sparsam'],['gipfel','Gipfelnamen im Königsflug',()=>cfg.gipfel?'an':'aus'],['strecke','Strecke im Königsflug',()=>cfg.strecke?'eingeblendet':'aus']];
 $('sets').innerHTML=SETS.map(([k,n,d])=>`<div class="set"><span>${n}<small>${d}</small></span><button id="${k}-m" aria-label="${n}: kleinerer Winkel">−</button><div class="num" id="${k}-v"></div><button id="${k}-p" aria-label="${n}: größerer Winkel">+</button></div>`).join('')
@@ -54,7 +55,7 @@ const showSets=()=>{for(const [k] of SETS)$(k+'-v').textContent=cfg[k]+'°';for(
 for(const [k,,,lo,hi,st] of SETS)for(const [s,d] of [['-m',-st],['-p',st]])$(k+s).onclick=()=>{cfg[k]=clamp(cfg[k]+d,lo,hi);showSets();save()};
 for(const[k]of WAHL)$('w-'+k).onclick=()=>{cfg[k]=!cfg[k];if(k==='fine')view?.setHigh(cfg.fine);showSets();save();ton.knopf()};
 $('weg').onclick=()=>{if($('weg').textContent==='Löschen'){$('weg').textContent='Wirklich alles löschen?';return}
-  bests={};Object.assign(cfg,{schule:false,anzug:0});try{localStorage.removeItem('wing.best');localStorage.removeItem('wing.muc')}catch(e){}save();anziehen();showSets();$('weg').textContent='Gelöscht';karten()};
+  bests={};rang.loeschen();Object.assign(cfg,{schule:false,anzug:0});try{localStorage.removeItem('wing.best');localStorage.removeItem('wing.muc')}catch(e){}save();anziehen();showSets();$('weg').textContent='Gelöscht';karten()};
 
 /* ---------- Lagesensor ----------
    Aus den Winkeln wird die Richtung "oben" im Gerät berechnet. Das bleibt auch
@@ -90,7 +91,7 @@ const setZero=()=>{tilt.zr=tilt.roll;tilt.zp=tilt.pitch};
 /* ---------- Ersatzsteuerung: Finger, Maus, Tasten ---------- */
 const keys={};let keyMode=false,grad=0,stick=null;
 const kipp=()=>!keyMode&&!cfg.finger; // steuert gerade der Lagesensor?
-addEventListener('keydown',e=>{keys[e.key]=1;if(phase==='run'||phase==='count'){if(e.key.startsWith('Arrow'))e.preventDefault();if(e.key==='Escape'||e.key==='p')pause()}});
+addEventListener('keydown',e=>{if(e.target===$('e-name'))return;keys[e.key]=1;if(phase==='run'||phase==='count'){if(e.key.startsWith('Arrow'))e.preventDefault();if(e.key==='Escape'||e.key==='p')pause()}});
 addEventListener('keyup',e=>{keys[e.key]=0});
 // Bildschirmkoordinaten in Spielkoordinaten, auch wenn das Spiel selbst gedreht ist
 const lokal=e=>grad===90?[e.clientY,innerWidth-e.clientX]:grad===-90?[innerHeight-e.clientY,e.clientX]:[e.clientX,e.clientY];
@@ -108,11 +109,11 @@ function controls(){
 }
 
 /* ---------- Spielzustand ---------- */
-let phase='menu',began=false,result=false,count=0,time=0,pts=0,mult=1,cool=0,falls=0,dead=0,over=0,flash=null,cp=0,auto={},inp=[0,0],zeroed=false,teil='';
+let phase='menu',flug=0,letzte=null,marke=null,began=false,result=false,count=0,time=0,pts=0,mult=1,cool=0,falls=0,dead=0,over=0,flash=null,cp=0,auto={},inp=[0,0],zeroed=false,teil='';
 const st=place(fresh(),START);
 const say=(t,s,ms)=>{flash={t,s:s||'',end:performance.now()+(ms||1500)}};
 const start=()=>{st.wind=0;if(mis)G.place(st);else if(level===SCHULE)place(st,START,0,rimAt(0,START)+120);else place(st,START)};
-function reset(){start();time=pts=falls=dead=over=cp=0;mult=1;flash=null;auto={};result=false;lek=0;halt=0;gut=0;combo=0;view?.snap()}
+function reset(){start();flug=0;marke=null;time=pts=falls=dead=over=cp=0;mult=1;flash=null;auto={};result=false;lek=0;halt=0;gut=0;combo=0;view?.snap()}
 const beben=()=>{ton.aufprall();try{navigator.vibrate?.(120)}catch(e){}};
 function fly(dt){
   if(level===SCHULE)return flySchule(dt);
@@ -186,13 +187,14 @@ const stuerze=()=>falls===0?'ohne Absturz':falls===1?'ein Absturz':falls+' Abst�
 function ergebnis(n,kopf,text,neu,ha,hf,za,zf){
   $('gross').hidden=n<0;$('gross').innerHTML=drei(n);$('gross').setAttribute('aria-label',n>0?MED[n]:'Keine Medaille');$('head').textContent=kopf;$('how').textContent=text;
   $('neu').hidden=!neu;if(neu)$('neu').textContent='Neuer Anzug: '+neu[0];
-  $('r-main').textContent=ha;$('r-main').onclick=hf;$('r-two').textContent=za;$('r-two').onclick=zf;$('r-share').hidden=n<1;show('result')}
+  $('r-main').textContent=ha;$('r-main').onclick=hf;$('r-two').textContent=za;$('r-two').onclick=zf;$('r-share').hidden=n<1;$('r-ein').hidden=$('r-liste').hidden=true;show('result')}
 function ende(v,text){const e=eintragen(v),r=e.r,nx=e.n<3?[r.bronze,r.silber,r.gold][e.n]:0,next=ORDER[(ORDER.indexOf(level)+1)%ORDER.length]===SCHULE?0:ORDER[ORDER.indexOf(level)+1];
   result=true;pause();ton.jubel(e.n);
   const name=mis?.up?`${mis.name} (${traum.S.name})`:title(level);teil=`${MED[e.n]} in Schluchtflug, ${name}: ${wert(r.art,v)}.`;
   const t=`${text} ${e.rec?(e.old===undefined?'':'Neuer Bestwert. '):`Bestwert: ${wert(r.art,e.old)}. `}${e.n<3?`${MED[e.n+1]} gibt es ${r.art==='punkte'?`ab ${fmt(nx)} Punkten`:'bis '+wert(r.art,nx)}.`:''}`;
   const kopf=e.n?`${MED[e.n]}: ${wert(r.art,v)}`:wert(r.art,v),weiter=['Nächste Mission',()=>waehle(next)],noch=['Nochmal fliegen',go];
-  ergebnis(e.n,kopf,t,e.neu,...(e.n>1?[...weiter,...noch]:[...noch,...weiter]))}
+  ergebnis(e.n,kopf,t,e.neu,...(e.n>1?[...weiter,...noch]:[...noch,...weiter]));
+  letzte={m:r.id,wert:r.art==='punkte'?Math.floor(v):v,sek:flug,marke};$('r-ein').hidden=$('r-liste').hidden=false}
 const finish=()=>ende(pts,`Flugzeit ${clock(time)}, ${stuerze()}.`);
 const endTraum=()=>ende(time,`${st.hitN} von ${traum.GATES.length} Toren, ${stuerze()}.`);
 function endMuc(){const d=Math.hypot(st.x-muc.M.goal.x,st.z-muc.M.goal.z);
@@ -201,6 +203,31 @@ function endMuc(){const d=Math.hypot(st.x-muc.M.goal.x,st.z-muc.M.goal.z);
 $('r-share').onclick=async()=>{const url=location.origin+location.pathname,text=teil+' Schaffst du das auch?';
   try{if(navigator.share){await navigator.share({title:'Schluchtflug',text,url});return}}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);$('r-share').textContent='Kopiert';setTimeout(()=>$('r-share').textContent='Teilen',1800)}catch(e){$('how').textContent=text+' '+url}};
+
+/* ---------- Bestenlisten: eintragen und anschauen ---------- */
+const LISTEN=ORDER.filter(l=>l!==SCHULE).flatMap(l=>ALL[l]?.up?traum.STUFEN.map(s=>({id:s.id,art:'zeit',name:`${ALL[l].name}, ${s.name}`})):[ALL[l]||SCHLUCHT]);
+const genau=(art,v)=>art==='zeit'?clock(v)+','+Math.floor(v*10+1e-6)%10:wert(art,v),elem=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+let wahlM='schlucht',bereich=rang.ONLINE?'welt':'geraet',anfrage=0,neuPlatz=null;
+$('e-land').append(...rang.LAENDER.map(([c,n])=>{const o=elem('option','',`${rang.flagge(c)} ${n}`);o.value=c;return o}));
+$('l-mission').append(...LISTEN.map(r=>{const o=elem('option','',r.name);o.value=r.id;return o}));
+$('b-liste').onclick=()=>{wahlM=regel(want).id;if(want===SCHULE)wahlM='schlucht';neuPlatz=null;hin('liste')()};
+$('r-liste').onclick=()=>{wahlM=letzte.m;neuPlatz=null;hin('liste')()};
+$('r-ein').onclick=()=>{const r=LISTEN.find(r=>r.id===letzte.m),i=rang.ich();$('e-was').textContent=`${r.name}: ${genau(r.art,letzte.wert)}`;$('e-name').value=i.name;$('e-land').value=i.land;$('e-text').textContent=rang.ONLINE?'Name, Land und Ergebnis sind für alle sichtbar. Nimm gern einen Spitznamen.':'Der Eintrag bleibt auf diesem Gerät.';$('e-ok').disabled=false;hin('eintrag')()};
+$('eintrag').onsubmit=async ev=>{ev.preventDefault();const name=rang.sauber($('e-name').value),land=$('e-land').value,f=letzte;if(!rang.erlaubt(name)){$('e-text').textContent='Der Name braucht 2 bis 16 Zeichen, erlaubt sind Buchstaben, Ziffern, Punkt und Bindestrich.';return}
+  $('e-name').blur();$('e-ok').disabled=true;$('e-text').textContent='Wird eingetragen';const e=await rang.eintragen({...f,name,land});$('e-ok').disabled=false;ton.knopf();
+  if(e.fehler==='name'){$('e-text').textContent='Dieser Name geht leider nicht. Nimm bitte einen anderen.';return}
+  $('r-ein').hidden=true;wahlM=f.m;bereich=e.platz?'welt':'geraet';neuPlatz=e;if($('menu').dataset.view==='eintrag'){back='result';show('liste')}};
+$('l-mission').onchange=()=>{wahlM=$('l-mission').value;neuPlatz=null;liste()};
+for(const b of $('l-art').children)b.onclick=()=>{bereich=b.dataset.b;neuPlatz=null;ton.knopf();liste()};
+async function liste(){const nr=++anfrage,r=LISTEN.find(r=>r.id===wahlM),L=$('l-zeilen'),laender=bereich==='laender';$('l-mission').value=wahlM;$('l-mission').hidden=laender;$('l-art').hidden=!rang.ONLINE;$('l-land').textContent=rang.landName(rang.ich().land);
+  for(const b of $('l-art').children)b.setAttribute('aria-pressed',b.dataset.b===bereich);
+  const kopf=t=>{$('l-kopf').textContent=t};L.replaceChildren();kopf('Lädt');let d;try{d=await rang.holen(bereich,wahlM)}catch(e){if(nr===anfrage)kopf('Die Liste ist gerade nicht erreichbar. Unter „Gerät“ siehst du deine eigenen Einträge.');return}if(nr!==anfrage)return;
+  if(laender){kopf(d.liste.length?'Erste Plätze und Plätze unter den besten drei, über alle Missionen gezählt':'Noch keine Einträge. Hol den ersten für dein Land.');
+    d.liste.forEach((z,i)=>{const e=elem('li');e.append(elem('b','num',i+1),elem('span','fl',rang.flagge(z.land)),elem('span','n',rang.landName(z.land)),elem('small','',`${z.podest}× unter den ersten drei`),elem('span','num w',`${z.erste}× Platz 1`));L.append(e)});return}
+  const ich=neuPlatz?.platz?`Du bist auf Platz ${neuPlatz.platz} von ${neuPlatz.von}`:neuPlatz?.warum?neuPlatz.warum:'';
+  kopf(ich||(d.liste.length?(bereich==='geraet'?'Einträge auf diesem Gerät':bereich==='woche'?'Bestwerte, die in den letzten sieben Tagen aufgestellt wurden':`${fmt(d.von)} ${d.von===1?'Eintrag':'Einträge'}${d.von>100?', die besten 100':''}`):'Noch keine Einträge. Flieg die Mission und trag dich als Erstes ein.'));
+  let ziel=null;d.liste.forEach(z=>{const e=elem('li',z.ich?'ich':''),[j,m,t]=z.tag.split('-');e.append(elem('b','num p'+z.p,z.p),elem('span','fl',rang.flagge(z.land)),elem('span','n',z.name),elem('small','',`${rang.landName(z.land)}, ${+t}.${+m}.${j}`),elem('span','num w',genau(r.art,z.wert)));e.querySelector('.fl').title=rang.landName(z.land);L.append(e);if(z.ich&&!ziel)ziel=e});
+  if(neuPlatz&&ziel)ziel.scrollIntoView({block:'center'});else L.parentElement.scrollTop=0}
 
 /* ---------- Anzeigen im Flug ---------- */
 const gg=(()=>{const c=$('gauge'),r=Math.min(3,devicePixelRatio||1);c.width=c.height=112*r;const g=c.getContext('2d');g.scale(r,r);return g})();
@@ -238,7 +265,7 @@ const klang=()=>ton.tick({welt:mis?(mis.up?'traum':mis.tour?'schlucht':'stadt'):
 
 /* ---------- Menü ---------- */
 let back='home';
-function show(v){$('gkarte').hidden=v!=='pause'||!mis?.tour;const m=$('menu');m.dataset.view=v;for(const s of m.children)s.hidden=s.dataset.v!==v;if(v==='home')karten();if(v==='settings')showSets();if(v==='suit')anzugMenue()}
+function show(v){$('gkarte').hidden=v!=='pause'||!mis?.tour;const m=$('menu');m.dataset.view=v;for(const s of m.children)s.hidden=s.dataset.v!==v;if(v==='home')karten();if(v==='settings')showSets();if(v==='suit')anzugMenue();if(v==='liste')liste()}
 const hin=v=>()=>{back=$('menu').dataset.view;show(v);ton.knopf()};
 $('b-suit').onclick=hin('suit');$('b-set').onclick=$('p-set').onclick=hin('settings');$('b-info').onclick=hin('info');
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>show(back);
@@ -270,7 +297,7 @@ function layout(){ // im Hochformat wird das Spiel selbst gedreht, so stört die
   a.style.width=w+'px';a.style.height=h+'px';a.style.transform=`translate(-50%,-50%) rotate(${rot}deg)`;
   a.classList.toggle('wide',w>h*1.15);a.classList.toggle('rot',!!rot);view?.resize(w,h);
 }
-addEventListener('resize',layout);
+addEventListener('resize',()=>{if(document.activeElement!==$('e-name'))layout()});$('e-name').onblur=()=>setTimeout(layout,300); // die Bildschirmtastatur soll das Spiel nicht umbauen
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let lock=null;
 async function stayAwake(){
@@ -293,7 +320,7 @@ async function go(){
     try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
     try{await screen.orientation.lock('landscape')}catch(e){}
     stayAwake();
-    if(!began||result)reset();
+    if(!began||result)reset();if(level!==SCHULE&&!marke&&flug===0)marke=rang.startmarke(regel(level).id);
     began=true;phase='count';count=3;auto={};findHold();view.snap();$('menu').hidden=true;$('hud').hidden=false;layout();
   }finally{busy=false;if(phase==='menu')$('start').textContent=label}
 }
@@ -340,7 +367,7 @@ function tick(dt,now){
     const z=Math.ceil(count);if(z!==zahl){zahl=z;if(z>0&&z<3)ton.zaehler()}
     if(count<=0){if(!zeroed)setZero();zeroed=false;phase='run';ton.zaehler(1);mis?say('Los!',mis.up?'Triff jedes Tor':mis.tour?'Folge den Ringen ins Tal':(st.stage?'Weiter: ':'Erstes Ziel: ')+muc.target(st).name,1600):say('Du fliegst','',900)}
   }
-  else if(phase==='run'){const c=controls();inp=c;for(let i=0;i<n&&phase==='run';i++)fly(dt/n)}
+  else if(phase==='run'){const c=controls();inp=c;for(let i=0;i<n&&phase==='run';i++){flug+=dt/n;fly(dt/n)}}
   else if(!began&&mis){for(let i=0;i<n;i++){const[a,b]=G.pilot(st,auto);G.step(st,a,b,dt/n);if(st.hit||st.done||st.chute){G.place(st);auto={}}}}
   else if(!began){for(let i=0;i<n;i++){const[a,b]=pilot(st,auto);step(st,a,b,dt/n,view.hits);if(st.hit||st.chute>0){place(st,START);auto={}}}}
   view.draw(st,phase==='menu'&&began||(mis||level===SCHULE)&&phase==='count'?0:dt,began&&!result?'run':'menu');if(phase==='run')view.tune(dt);if(phase!=='menu')hud(now);klang();

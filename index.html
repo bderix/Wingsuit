@@ -61,7 +61,7 @@ p{margin:0}
 #menu{z-index:1;position:absolute;inset:0;padding:calc(12px + var(--t)) calc(18px + var(--r)) calc(12px + var(--b)) calc(18px + var(--l));background:linear-gradient(#35160ecc,#35160e00 24%,#35160e00 38%,#35160ef0 66%)}
 #menu>section{height:100%;display:flex;flex-direction:column;gap:10px}
 #app.wide #menu{background:linear-gradient(90deg,#35160ee6 10%,#35160e00 62%),linear-gradient(#35160e00 45%,#35160ee0 85%)}
-#menu[data-view=settings],#menu[data-view=info]{background:#35160ef2!important}
+#menu[data-view=settings],#menu[data-view=info],#menu[data-view=liste],#menu[data-view=eintrag]{background:#35160ef2!important}
 .top{display:flex;align-items:center;gap:8px}
 .top b{font:700 25px/1 "Saira Condensed",sans-serif;margin-right:auto;text-shadow:0 2px 8px #000a}
 .top button{display:grid;place-items:center;padding:0 12px}
@@ -85,6 +85,7 @@ p{margin:0}
 .karte em{display:flex;gap:3px;align-items:center}.karte em svg{width:14px;height:14px}
 .box{margin:auto 0;max-width:390px;display:flex;flex-direction:column;gap:12px;text-shadow:0 1px 8px #000c}
 #app:not(.wide) .box{margin-bottom:12px}
+#app.wide [data-v=result] .box{max-width:600px}#how{max-width:390px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 #gross{display:flex;gap:6px}#gross svg{width:46px;height:46px;fill:#ffffff38}#gross svg.on{fill:#ffc53d;animation:pop .5s backwards cubic-bezier(.3,1.7,.5,1)}
 #gross svg:nth-child(2){animation-delay:.25s!important}#gross svg:nth-child(3){animation-delay:.5s!important}
@@ -101,6 +102,20 @@ p{margin:0}
 #anzuege{display:flex;flex-wrap:wrap;gap:8px}
 .anzug{width:92px;height:76px;padding:6px;display:grid;justify-items:center;align-content:center;gap:5px;font-size:13px}.anzug[aria-pressed=true]{background:#fff;color:#35160e}
 .anzug i{width:34px;height:34px;border-radius:50%}.anzug[data-zu] i{opacity:.35}.anzug span{display:flex;gap:4px;align-items:center}.anzug svg{width:13px;height:13px}
+input,select{font:600 17px/1.2 Saira,system-ui,sans-serif;color:#fff;background:#5e2a1c;border:1px solid #ffffff59;border-radius:8px;height:46px;padding:0 12px;user-select:text;-webkit-user-select:text}
+select option{background:#35160e;color:#fff}
+input:focus-visible,select:focus-visible{outline:3px solid var(--sand);outline-offset:1px}
+#eintrag{display:flex;flex-direction:column;gap:10px}#e-was{font-size:26px;line-height:1.1}
+.felder{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.felder label{flex:1 1 180px;max-width:300px;font-size:14px;display:grid;gap:3px}.felder .go{min-height:46px;padding:4px 24px}
+#l-mission{height:44px;max-width:48%}
+#l-art{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:none;touch-action:pan-x}#l-art button{flex:1 0 auto;padding:0 12px;font-size:15px}#l-art button[aria-pressed=true]{background:#fff;color:#35160e}
+#l-kopf{font-size:14px}
+#l-zeilen{list-style:none;margin:0;padding:0}#l-zeilen li{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 10px;border-top:1px solid #fff3}
+#l-zeilen b{width:36px;font-size:21px;text-align:right}#l-zeilen .p1{color:#ffc53d}#l-zeilen .p2{color:#d5dbe2}#l-zeilen .p3{color:#e2a066}
+#l-zeilen .fl{font-size:21px;width:28px;text-align:center}#l-zeilen .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#l-zeilen small{font-size:13px;opacity:.85;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#l-zeilen .w{margin-left:auto;font-size:22px;white-space:nowrap}#l-zeilen .ich{background:#ffffff26;border-radius:8px}
+#app:not(.wide) #l-zeilen li{flex-wrap:wrap;column-gap:8px}#app:not(.wide) #l-zeilen small{order:9;flex:0 0 100%;padding-left:82px;margin-top:-6px}
+#r-ein{background:#fff!important;color:#35160e}
 #note{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,460px);background:var(--red);border-radius:10px;padding:16px 18px;box-shadow:0 8px 40px #000a}
 #note .row{margin-top:12px}#note button{background:#fff;color:#35160e}#note button+button{background:#0004;color:#fff}
 #laden{position:absolute;inset:0;z-index:5;background:#35160e url(titel.jpg) center/cover;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(26px + var(--b)) calc(26px + var(--l));gap:12px;transition:opacity .6s}
@@ -135,6 +150,7 @@ p{margin:0}
   <div id="menu" data-view="home">
     <section data-v="home">
       <div class="top"><b>Schluchtflug</b><div id="summe"></div>
+        <button id="b-liste" aria-label="Bestenlisten"><svg class="i" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5c0 3 1.2 5 3.8 5.4M17 6h3.5c0 3-1.2 5-3.8 5.4M12 15v5M8 20h8"/></svg></button>
         <button id="b-suit" aria-label="Anzug wählen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5.5 2 12l5 1 2 6 3-3 3 3 2-6 5-1z"/><circle cx="12" cy="4" r="1.6"/></svg></button>
         <button id="b-set" aria-label="Einstellungen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
         <button id="b-info" aria-label="Über das Spiel"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7v.1"/></svg></button></div>
@@ -147,12 +163,17 @@ p{margin:0}
       <div class="row"><button id="p-home">Missionen</button><button id="p-set">Einstellungen</button></div></div></section>
     <section data-v="result" hidden><div class="box"><div id="gross" role="img"></div><h1 id="head"></h1><p id="how"></p><div id="neu" hidden></div>
       <div class="row"><button class="go" id="r-main"></button><button id="r-two"></button></div>
-      <div class="row"><button id="r-home">Missionen</button><button id="r-share">Teilen</button></div></div></section>
+      <div class="row"><button id="r-ein">In die Bestenliste</button><button id="r-liste">Bestenliste</button><button id="r-home">Missionen</button><button id="r-share">Teilen</button></div></div></section>
     <section data-v="suit" hidden><div class="top"><b>Anzug wählen</b><button data-back>Zurück</button></div><div class="box"><div id="anzuege"></div><p id="a-text"></p></div></section>
+    <section data-v="eintrag" hidden><div class="top"><b>In die Bestenliste</b><button data-back>Zurück</button></div>
+      <form id="eintrag"><p id="e-was" class="num"></p><div class="felder"><label>Name<input id="e-name" name="spielername" maxlength="16" autocomplete="nickname" enterkeyhint="done" required></label><label>Land<select id="e-land"></select></label><button class="go" id="e-ok">Eintragen</button></div><p id="e-text" role="status"></p></form></section>
+    <section data-v="liste" hidden><div class="top"><b>Bestenliste</b><select id="l-mission" aria-label="Mission"></select><button data-back>Zurück</button></div>
+      <div id="l-art" role="group" aria-label="Auswahl"><button data-b="welt">Welt</button><button data-b="woche">Diese Woche</button><button data-b="land" id="l-land"></button><button data-b="laender">Länder</button><button data-b="geraet">Gerät</button></div>
+      <p id="l-kopf" role="status"></p><div class="scroll"><ol id="l-zeilen"></ol></div></section>
     <section data-v="settings" hidden><div class="top"><b>Einstellungen</b><button data-back>Zurück</button></div><div class="scroll" id="sets"></div></section>
     <section data-v="info" hidden><div class="top"><b>Über das Spiel</b><button data-back>Zurück</button></div><div class="scroll" id="info">
       <h2>So fliegst du</h2><p>Halte das Handy quer. Nach vorne kippen heißt stürzen, nach hinten abfangen, seitlich legst du dich in die Kurve. Kippst du dabei nach vorne, wird die Kurve enger. Mit „Nullstellen“ wird deine aktuelle Haltung zum Geradeausflug. Ohne Lagesensor steuerst du mit dem Finger oder den Pfeiltasten.</p>
-      <h2>Datenschutz</h2><p>Das Spiel hat keine Konten, keine Werbung, keine Cookies und keine Auswertung. Einstellungen, Medaillen und Bestzeiten bleiben nur auf diesem Gerät. Der Lagesensor wird nur zum Steuern gelesen und nirgendwohin geschickt.<span id="hoster"> Die Seite liegt bei GitHub Pages. GitHub verarbeitet beim Aufruf technische Daten wie die IP-Adresse, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</span></p>
+      <h2>Datenschutz</h2><p>Das Spiel hat keine Konten, keine Werbung, keine Cookies und keine Auswertung. Einstellungen, Medaillen und Bestzeiten bleiben nur auf diesem Gerät. Der Lagesensor wird nur zum Steuern gelesen und nirgendwohin geschickt.<span id="netz" hidden> Nur wenn du dich in die Bestenliste einträgst, werden Name, Land, Ergebnis, Datum und eine zufällige Gerätekennung bei Cloudflare gespeichert. Name, Land, Ergebnis und Datum sind öffentlich. Mit „Spielstand löschen“ in den Einstellungen verschwinden auch deine Einträge dort. Beim Abruf verarbeitet Cloudflare technische Daten wie die IP-Adresse, siehe <a href="https://www.cloudflare.com/de-de/privacypolicy/" target="_blank" rel="noopener">Datenschutzerklärung von Cloudflare</a>.</span><span id="hoster"> Die Seite liegt bei GitHub Pages. GitHub verarbeitet beim Aufruf technische Daten wie die IP-Adresse, siehe <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</span></p>
       <h2>Quellen</h2><p>Gebäude, Gelände und Luftbilder von München und den bayerischen Alpen: <a href="https://www.geodaten.bayern.de" target="_blank" rel="noopener">Bayerische Vermessungsverwaltung – www.geodaten.bayern.de</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>, bearbeitet. Die Fassaden sind erzeugt. Tirol und Umland: enthält veränderte <a href="https://sentinels.copernicus.eu" target="_blank" rel="noopener">Copernicus-Sentinel-Daten</a> 2019, Höhen aus <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (unter anderem data.gv.at, EU-DEM, SRTM), bearbeitet. Fels und Himmel: Poly Haven. Gras: ambientCG. Bäume: ez-tree. 3D-Technik: three.js. Schrift: Saira.<span id="lizenz"> <a href="LIZENZEN.txt" target="_blank">Alle Lizenzen</a>.</span></p>
       <h2>Sicherheit</h2><p>Spiel im Sitzen oder an einem freien Platz, nicht im Straßenverkehr. Wingsuit-Fliegen ist in Wirklichkeit lebensgefährlich, dieses Spiel ist keine Anleitung dafür.</p></div></section>
   </div>
