@@ -1,6 +1,7 @@
 // Grafik für München: Luftbilder, Gebäude, Bäume, Zeltdach-Masten, Aufwinde, Ringe, Ziel.
 // Daten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet (werkzeuge/stadt_nah.py, stadt_fern.py)
 import {REGIONS,M,ZEIGE,ground,top,setData,setFern} from './city.js';
+import {reifen} from './ellipse.js';
 import {untergrund} from './stadtkarte.js';
 import {createSchilder} from './schilder.js';
 import {FASSADE,FASSADE_FN} from './fassade.js';
@@ -105,8 +106,8 @@ ${FASSADE(region==='alt')}
     const m=new THREE.LineSegments(g,new THREE.ShaderMaterial({...glow,uniforms:{time:view.time},vertexShader:'attribute vec3 r;attribute float e;uniform float time;varying float v;void main(){float h=fract(r.z+time*.13);float a=r.x+h*2.4+e*.05;vec3 q=position+vec3(cos(a)*r.y,h*205.+e*13.,sin(a)*r.y);v=smoothstep(0.,.12,h)*(1.-smoothstep(.75,1.,h))*(.25+.75*e);gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}',fragmentShader:'varying float v;void main(){gl_FragColor=vec4(1.,.86,.55,v*.8);}'}));m.frustumCulled=false;play.add(m);
     for(const l of M.lifts){const c=new THREE.CylinderGeometry(l.r*.85,l.r*.7,200,40,1,true),o=new THREE.Mesh(c,new THREE.ShaderMaterial({...glow,vertexShader:'varying vec2 u;varying vec3 w;void main(){u=uv;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',fragmentShader:'varying vec2 u;varying vec3 w;void main(){float n=smoothstep(8.,60.,distance(w,cameraPosition));gl_FragColor=vec4(1.,.82,.5,.05*n*smoothstep(0.,.2,u.y)*smoothstep(1.,.6,u.y));}'}));o.position.set(l.x,ground(l.x,l.z)+100,l.z);play.add(o)}
     // Der nächste Ring leuchtet rot, spätere sind blass, geschaffte verschwinden
-    M.steps.forEach((s,i)=>{if(!s.ring)return;const o=new THREE.Mesh(new THREE.TorusGeometry(s.r+1.6,1.7,10,56),new THREE.MeshBasicMaterial({color:'#fff',transparent:true}));
-      const d=new THREE.Mesh(new THREE.CircleGeometry(s.r+1,48),new THREE.ShaderMaterial({...glow,vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;void main(){gl_FragColor=vec4(1.,.3,.12,.10+.6*pow(length(u),5.));}'}));o.add(d);o.position.set(s.x,s.y,s.z);o.rotation.y=Math.atan2(s.nx,s.nz);o.userData.i=i;play.add(o);rings.push(o)});
+    M.steps.forEach((s,i)=>{if(!s.ring)return;const o=new THREE.Mesh(s.rx?reifen(THREE,s.rx,s.ry,2):new THREE.TorusGeometry(s.r+1.6,1.7,10,56),new THREE.MeshBasicMaterial({color:'#fff',transparent:true}));
+      const d=new THREE.Mesh(new THREE.CircleGeometry(s.r+1,48),new THREE.ShaderMaterial({...glow,vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;void main(){gl_FragColor=vec4(1.,.3,.12,.10+.6*pow(length(u),5.));}'}));if(s.rx)d.scale.set(s.rx/(s.r+1),s.ry/(s.r+1),1);o.add(d);o.position.set(s.x,s.y+(s.dy||0),s.z);o.rotation.y=Math.atan2(s.nx,s.nz);o.userData.i=i;play.add(o);rings.push(o)});
     if(M.frei){ // sanfter Schein über dem Ort, zu dem der Pfeil zeigt
       beam=new THREE.Mesh(new THREE.CylinderGeometry(14,14,240,40,1,true),new THREE.ShaderMaterial({...glow,vertexShader:'varying float u;void main(){u=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float u;void main(){gl_FragColor=vec4(1.,.8,.4,.17*(1.-u)*(1.-u));}'}));beam.visible=false;play.add(beam);return}
     const G=M.goal,R=G.oval?11:G.r,y=ground(G.x,G.z),goal=new THREE.Group();goal.position.set(G.x,y,G.z);

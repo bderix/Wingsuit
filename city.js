@@ -1,6 +1,7 @@
 // München ohne Grafik: Gelände, Hindernisse, Aufwinde, Missionen. Koordinaten je Gebiet: x Ost, z Süd, y Höhe über 505 m, in Metern.
 import {clamp,lerp,smooth} from './world.js';
 import {fresh,move} from './flight.js';
+import {ellipse,drin} from './ellipse.js';
 // Gebiete: linke obere Ecke der 3 x 2 km mit genauen Daten, Mittelpunkt der Luftbildübersicht von 8 x 8 km
 export const REGIONS={muc:{x0:-1400,z0:-1100,far:[-4200,-3100]},alt:{x0:-1500,z0:-1000,far:[-4000,-4000]}};
 /* Eine Mission: Start auf einem Dach, dann path der Reihe nach, dann das Ziel.
@@ -56,7 +57,7 @@ export function setMission(m){M=m;const g=m.goal;
   if(g.peak){let b=-99;const [px,pz]=g.peak;for(let x=px-250;x<=px+250;x+=5)for(let z=pz-250;z<=pz+250;z+=5){const h=ground(x,z);if(h>b){b=h;g.x=x;g.z=z}}delete g.peak}
   m.lifts=m.path.filter(p=>p[0]==='L').map(p=>({x:p[1],z:p[2],r:m.auf||48}));
   const at=i=>i<0?m.start:m.path[i]?{x:m.path[i][1],z:m.path[i][2]}:g;
-  m.steps=[];m.path.forEach((p,i)=>{if(p[0]==='L')return;const o={x:p[1],z:p[2],ring:p[0]==='R'};if(o.ring){const a=at(i-1),b=at(i+1),l=Math.hypot(b.x-a.x,b.z-a.z);o.nx=(b.x-a.x)/l;o.nz=(b.z-a.z)/l;o.y=ground(o.x,o.z)+p[3];o.r=17;o.name='Ring '+(m.steps.length+1)}else Object.assign(o,{r:p[3],name:p[4],side:p[5]});m.steps.push(o)});
+  m.steps=[];m.path.forEach((p,i)=>{if(p[0]==='L')return;const o={x:p[1],z:p[2],ring:p[0]==='R'};if(o.ring){const a=at(i-1),b=at(i+1),l=Math.hypot(b.x-a.x,b.z-a.z);o.nx=(b.x-a.x)/l;o.nz=(b.z-a.z)/l;o.y=ground(o.x,o.z)+p[3];o.r=17;if(m.entdecken)ellipse(o,58,44,9,top);o.name='Ring '+(m.steps.length+1)}else Object.assign(o,{r:p[3],name:p[4],side:p[5]});m.steps.push(o)});
   // Vom höchsten Punkt des Startgebäudes in Absprungrichtung bis hinter die Dachkante
   const s=m.start;if(s.roof){let b=-99,q=s.roof;for(let x=q[0]-45;x<=q[0]+45;x+=2)for(let z=q[1]-45;z<=q[1]+45;z+=2){const h=top(x,z);if(h>b){b=h;s.x=x;s.z=z}}s.y=b+2.5;let d=0;while(d<45&&(d<4||top(s.x+Math.sin(s.dir)*d,s.z-Math.cos(s.dir)*d)>b-12))d++;s.x+=Math.sin(s.dir)*(d+1);s.z-=Math.cos(s.dir)*(d+1);delete s.roof}else if(s.h){s.y=ground(s.x,s.z)+s.h;delete s.h}
 }
@@ -98,7 +99,7 @@ export function step(st,steer,pitch,dt){
   const t=M.steps[st.stage];
   if(t){const dx=st.x-t.x,dz=st.z-t.z,D=Math.hypot(dx,dz);
     if(t.ring){const a=(x0-t.x)*t.nx+(z0-t.z)*t.nz,b=dx*t.nx+dz*t.nz; // Durchflug: Vorzeichenwechsel vor und hinter der Ringebene
-      if(a<0&&b>=0&&D<(M.entdecken?260:130)){const f=a/(a-b),px=lerp(x0,st.x,f)-t.x,pz=lerp(z0,st.z,f)-t.z,py=lerp(y0,st.y,f)-t.y;st.note=Math.hypot(px,py,pz)<t.r?'ring':'miss';st.stage++}}
+      if(a<0&&b>=0&&D<(M.entdecken?260:130)){const f=a/(a-b),px=lerp(x0,st.x,f)-t.x,pz=lerp(z0,st.z,f)-t.z,py=lerp(y0,st.y,f)-t.y;st.note=(t.rx?drin(t,px,py,pz)<1:Math.hypot(px,py,pz)<t.r)?'ring':'miss';st.stage++}}
     else if(D<t.r&&(!t.side||dx*t.side[0]+dz*t.side[1]>8)){st.note='pass';st.stage++}}
   const d=Math.hypot(st.x-M.goal.x,st.z-M.goal.z);
   // Der Schirm öffnet sich von selbst, wenn alle Stationen geschafft sind und du tief genug am Ziel bist

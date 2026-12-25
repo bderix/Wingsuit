@@ -2,6 +2,7 @@
 // Daten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet; Tirol: Copernicus Sentinel-2 und Terrain Tiles (werkzeuge/alpen_*.py)
 import {LAKES,BRIDGE,DS,ground,top,mid,fine,setData,cell,hoch,at,LEN} from './alpen.js';
 import * as A from './alpen.js';
+import {reifen} from './ellipse.js';
 import {relief} from './alpenkarte.js';
 import {FENSTER} from './stadtkarte.js';
 import {clamp} from './world.js';
@@ -195,9 +196,9 @@ export async function createAlpen(view,progress,freiflug=false){
       n.an=ok;n.o=jump?+ok:clamp(n.o+(ok?dt:-dt)*4,0,1);n.s.visible=n.o>.01;if(n.s.visible){n.s.material.opacity=n.o*(1-.35*clamp((n.d-9000)/15000,0,1));n.s.scale.set(px*n.b,px*n.h,1);n.s.position.set(n.x,n.y,n.z).lerp(c,.05)}}};
   function setup(){
     if(play){group.remove(play);play.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}play=new THREE.Group();group.add(play);rings=[];beam=null;wegM.visible=band.visible=false;if(A.M.frei)return;
-    A.GATES.forEach((s,i)=>{const o=new THREE.Mesh(new THREE.TorusGeometry(s.r+s.r*.07,s.r*.07,10,64),new THREE.MeshBasicMaterial({color:'#fff',transparent:true}));
+    A.GATES.forEach((s,i)=>{const o=new THREE.Mesh(s.rx?reifen(THREE,s.rx,s.ry,s.r*.08):new THREE.TorusGeometry(s.r+s.r*.07,s.r*.07,10,64),new THREE.MeshBasicMaterial({color:'#fff',transparent:true}));
       o.add(new THREE.Mesh(new THREE.CircleGeometry(s.r,48),new THREE.ShaderMaterial({...glow,vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;void main(){gl_FragColor=vec4(1.,.34,.12,.10+.65*pow(length(u),5.));}'})));
-      o.position.set(s.x,s.y,s.z);o.lookAt(s.x+s.nx,s.y+s.ny,s.z+s.nz);o.userData.i=i;play.add(o);rings.push(o)});
+      o.position.set(s.x,s.y,s.z);o.lookAt(s.x+s.nx,s.y+s.ny,s.z+s.nz);if(s.rx){o.children[0].scale.set(s.rx/s.r,s.ry/s.r,1);o.position.set(s.x+s.ux*s.dy,s.y+s.uy*s.dy,s.z+s.uz*s.dy)}o.userData.i=i;play.add(o);rings.push(o)});
     const Z=A.M.goal,R=Z.r,y=ground(Z.x,Z.z),goal=new THREE.Group();goal.position.set(Z.x,y,Z.z);
     [0,1,2,3].forEach(k=>{const g=new THREE.RingGeometry(R*(k?.2+.267*(k-1):0),R*(.2+.267*k),48,8);g.rotateX(-Math.PI/2);const q=g.attributes.position;for(let i=0;i<q.count;i++)q.setY(i,ground(Z.x+q.getX(i),Z.z+q.getZ(i))-y+.35);goal.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:k%2?'#d8321a':'#fff',transparent:true,opacity:.72,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-40})))});
     beam=new THREE.Mesh(new THREE.CylinderGeometry(R,R,120,40,1,true),new THREE.ShaderMaterial({...glow,vertexShader:'varying float u;void main(){u=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float u;void main(){gl_FragColor=vec4(1.,.25,.12,.30*(1.-u)*(1.-u));}'}));beam.position.y=60;goal.add(beam);play.add(goal)}

@@ -1,6 +1,7 @@
 // Alpen-Mission ohne Grafik: Gelände, Wald, Strecke, Ringe, Föhn, Flug. Koordinaten: x Ost ab 640000, z Süd ab 5262000 (UTM 32), y Meereshöhe, in Metern.
 import {clamp,lerp,smooth} from './world.js';
 import {fresh,move} from './flight.js';
+import {ellipse,drin} from './ellipse.js';
 const KOENIG={id:'alpen',name:'Königsflug',region:'alpen',tour:true,art:'zeit',gold:410,silber:440,bronze:500,
   text:'Spring bei Garmisch von der Zugspitze, flieg über Eibsee und Schloss Linderhof und lande unter Schloss Neuschwanstein. Der Föhn trägt dich über die Berge, das dauert rund sieben Minuten.',
   goal:{x:-9120,z:-7440,r:36,name:'Schlosswiese'}};
@@ -77,7 +78,8 @@ function strecke(){
   if(E){ // gleichmäßig verteilte Ringe entlang der Orte
     const q=[S[mark[3]]+150];for(let k=0;k<9;k++)q.push(lerp(S[mark[12]],S[mark[37]]+150,k/8));
     put(620,34);put(1250,34);
-    q.forEach((s,k)=>{put(s,k?46:36);const e=q[k+1]??ZIEL+(ZIEL-s)/4,n=k===9?3:k?2:3;for(let i=1;i<=n;i++)put(lerp(s,e,i/(n+1)),k?40:32)});return}
+    q.forEach((s,k)=>{put(s,k?46:36);const e=q[k+1]??ZIEL+(ZIEL-s)/4,n=k===9?3:k?2:3;for(let i=1;i<=n;i++)put(lerp(s,e,i/(n+1)),k?40:32)});
+    for(const g of GATES)ellipse(g,g.r*2.3,g.r*1.75,22,top);return}
   const br=S[mark[34]],end=ZIEL;
   for(let s=620;s<F0-250;s+=560)put(s,30);
   for(let s=F0+120;s<F1-300;s+=(F1-F0-420)/23)put(s,46);
@@ -129,7 +131,7 @@ export function step(st,steer,pitch,dt){
   const t=GATES[st.stage];
   if(t){const a=(x0-t.x)*t.nx+(y0-t.y)*t.ny+(z0-t.z)*t.nz,c=(st.x-t.x)*t.nx+(st.y-t.y)*t.ny+(st.z-t.z)*t.nz;
     if(a<0&&c>=0&&a>-40||st.s>t.s+60){const f=a<0&&c>=0?a/(a-c):1,ab=p=>Math.hypot(lerp(x0,st.x,f)-p.x,lerp(y0,st.y,f)-p.y,lerp(z0,st.z,f)-p.z),q=ab(t);
-      if(q<t.r){st.note='ring';st.hitN++;st.schub=1;st.v+=2;st.stage++}else{st.note='miss';st.stage++}}}
+      if(t.rx?a<0&&c>=0&&drin(t,lerp(x0,st.x,f)-t.x,lerp(y0,st.y,f)-t.y,lerp(z0,st.z,f)-t.z)<1:q<t.r){st.note='ring';st.hitN++;st.schub=1;st.v+=2;st.stage++}else{st.note='miss';st.stage++}}}
   if(!M.ruhig){const p=bridge(x0,y0,z0),q=bridge(st.x,st.y,st.z);if(p.v*q.v<0&&Math.abs(q.u)<BRIDGE.half&&st.y<BRIDGE.y&&!st.bonus){st.bonus=true;st.note='bridge'}}
   const d=Math.hypot(st.x-M.goal.x,st.z-M.goal.z);
   if(st.stage>=GATES.length&&!st.chute&&d<(M.ruhig?Math.min(230,(st.y-ground(M.goal.x,M.goal.z))*1.9+20):230)&&st.y-ground(M.goal.x,M.goal.z)<120)st.chute=.01;
