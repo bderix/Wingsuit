@@ -2,28 +2,38 @@
 // Daten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet; Tirol: Copernicus Sentinel-2 und Terrain Tiles (werkzeuge/alpen_*.py)
 import {LAKES,BRIDGE,DS,ground,top,mid,fine,setData,cell,hoch,at,LEN} from './alpen.js';
 import * as A from './alpen.js';
+import {relief} from './alpenkarte.js';
+import {FENSTER} from './stadtkarte.js';
 import {clamp} from './world.js';
 export const FILES={'bau.json':1186,'h_weit.png':866,'h_fern.png':315,'h_mit.png':2306,'h_fein.png':521,'wald.png':120,'fern.jpg':308,'weit_f.jpg':922,'weit_h.jpg':2152,'mit_f.jpg':821,'mit0.jpg':1645,'mit1.jpg':1893,'mit2.jpg':1635,'mit3.jpg':1113,'f_f.jpg':573,'f0.jpg':351,'f1.jpg':132,'f2.jpg':593,'f3.jpg':488,'f4.jpg':455,'f5.jpg':571,'f6.jpg':299,'f7.jpg':414,'f8.jpg':418}; // kB
-export const SIZE=Object.values(FILES).reduce((a,b)=>a+b);
-export async function createAlpen(view,progress){
-  const {THREE,TREES,quad,renderer,treeMat}=view,group=new THREE.Group();let got=0;const ok=f=>progress((got+=FILES[f])/SIZE),url=f=>'alp_'+f;
+// Zusatzdaten für den freien Flug (werkzeuge/alpen_frei.py): Kacheln abseits der Strecken und grobe Streifen im Osten und Süden
+export const FILES_X={'x_bau.json':4014,'x_fo.jpg':285,'x_fs.jpg':308,'x_go.jpg':690,'x_gs.jpg':651,'x_hm.png':2174,'x_ho.png':293,'x_hs.png':301,'x_m0.jpg':1417,'x_m1.jpg':1527,'x_m2.jpg':1644,'x_m3.jpg':737,'x_mf.jpg':761,'x_wald.png':115}; // kB
+const sum=o=>Object.values(o).reduce((a,b)=>a+b);export const SIZE=sum(FILES),SIZE_FREI=SIZE+sum(FILES_X);
+export async function createAlpen(view,progress,freiflug=false){
+  const {THREE,TREES,quad,renderer,treeMat}=view,group=new THREE.Group();let got=0;const ok=f=>progress((got+=FILES[f]||FILES_X[f])/(freiflug?SIZE_FREI:SIZE)),url=f=>'alp_'+f;
   const img=f=>new Promise((y,n)=>{const i=new Image();i.onload=()=>{ok(f);y(i)};i.onerror=()=>n(new Error(f));i.src=url(f)});
   const small=view.lowMemory()||renderer.capabilities.maxTextureSize<4096,aniso=Math.min(8,renderer.capabilities.getMaxAnisotropy()),texs=[];
   // Ausschnitt eines Bildes als Textur. Sofort auf die Grafikkarte, danach wird das Bild freigegeben
   const tex=(i,x,y,w,h,ow,oh,gray)=>{const c=document.createElement('canvas');c.width=ow;c.height=oh;c.getContext('2d').drawImage(i,x,y,w,h,0,0,ow,oh);const t=new THREE.Texture(c);if(gray)t.format=THREE.RedFormat;t.flipY=false;t.anisotropy=aniso;t.needsUpdate=true;renderer.initTexture(t);t.source.data={width:ow,height:oh};c.width=c.height=1;texs.push(t);return t};
-  const [bau,iW,iF,iM,iN,iWald]=await Promise.all([fetch(url('bau.json')).then(r=>{if(!r.ok)throw new Error('bau');return r.json()}).then(j=>{ok('bau.json');return j}),...['h_weit.png','h_fern.png','h_mit.png','h_fein.png','wald.png'].map(img)]);
+  const json=f=>fetch(url(f)).then(r=>{if(!r.ok)throw new Error(f);return r.json()}).then(j=>{ok(f);return j});
+  const [zu,xO,xS,xM,xWald]=freiflug?await Promise.all([json('x_bau.json'),...['x_ho.png','x_hs.png','x_hm.png','x_wald.png'].map(img)]):[{mid:[],bau:[]}];
+  const [bau,iW,iF,iM,iN,iWald]=await Promise.all([json('bau.json'),...['h_weit.png','h_fern.png','h_mit.png','h_fein.png','wald.png'].map(img)]);
   const bin=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
   {const px=i=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);return g.getImageData(0,0,i.width,i.height).data};
     // Höhen: je Punkt nur die Abweichung von der Vorhersage aus den Nachbarn, zwei Bytes in Rot und Grün
     const dec=(d,W,x0,y0,w,h,st)=>{const o=new Float32Array(w*h),p=new Int32Array(w);for(let y=0;y<h;y++){let l=0;for(let x=0;x<w;x++){const k=((y0+y)*W+x0+x)*4,u=d[k]<<8|d[k+1];l+=u&1?-((u+1)>>1):u>>1;p[x]+=l;o[y*w+x]=(p[x]&65535)*st}}return o};
-    const dM=px(iM),dN=px(iN),dWa=px(iWald),n=bau.mid.length,wald=new Float32Array(n*16384);
+    const dM=px(iM),dN=px(iN),dWa=px(iWald),n=bau.mid.length,wald=new Float32Array((n+zu.mid.length)*16384);
     for(let k=0;k<n;k++){const r=k>>3,c=k&7;for(let y=0;y<128;y++)for(let x=0;x<128;x++)wald[k*16384+y*128+x]=dWa[((r*128+y)*1024+c*128+x)*4]/224}
-    setData({weit:dec(px(iW),1025,0,0,1025,769,.25),fern:dec(px(iF),513,0,0,513,513,.5),mit:bau.mid.map((_,k)=>dec(dM,2056,(k&7)*257,(k>>3)*257,257,257,.125)),fein:bau.fine.map((_,k)=>dec(dN,771,k%3*257,(k/3|0)*257,257,257,.0625)),wald,ob:bau.ob.map(o=>({...o,d:Float32Array.from(bin(o.d,Uint16Array),v=>v/5)}))},bau.mid,bau.fine)}
+    if(freiflug){const w=px(xWald);for(let k=0;k<zu.mid.length;k++)for(let y=0;y<128;y++)for(let x=0;x<128;x++)wald[(n+k)*16384+y*128+x]=w[(((k>>3)*128+y)*1024+(k&7)*128+x)*4]/224}
+    const kacheln=(d,m)=>m.map((_,k)=>dec(d,2056,(k&7)*257,(k>>3)*257,257,257,.125));
+    setData({ost:freiflug?dec(px(xO),257,0,0,257,1025,.25):null,sued:freiflug?dec(px(xS),1025,0,0,1025,257,.25):null,weit:dec(px(iW),1025,0,0,1025,769,.25),fern:dec(px(iF),513,0,0,513,513,.5),mit:[...kacheln(dM,bau.mid),...(freiflug?kacheln(px(xM),zu.mid):[])],fein:bau.fine.map((_,k)=>dec(dN,771,k%3*257,(k/3|0)*257,257,257,.0625)),wald,ob:bau.ob.map(o=>({...o,d:Float32Array.from(bin(o.d,Uint16Array),v=>v/5)}))},[...bau.mid,...zu.mid],bau.fine)}
   await new Promise(r=>setTimeout(r,20));
   const T={},ld=async(f,g)=>{const i=await img(f);g(i)};const q=small?.5:1;
   await ld('fern.jpg',i=>T.fern=tex(i,0,0,1024,1024,1024,1024));await ld('weit_f.jpg',i=>T.weitF=tex(i,0,0,2048,1536,2048*q,1536*q));await ld('weit_h.jpg',i=>T.weitH=tex(i,0,0,4096,3072,4096*q,3072*q,true));
   T.mF=[];T.mH=[];T.fF=[];T.fH=[];await ld('mit_f.jpg',i=>bau.mid.forEach((_,k)=>T.mF.push(tex(i,(k&7)*256,(k>>3)*256,256,256,256,256))));
   for(let a=0;a<4;a++)await ld(`mit${a}.jpg`,i=>{for(let k=0;k<9&&a*9+k<bau.mid.length;k++)T.mH.push(tex(i,k%3*1024,(k/3|0)*1024,1024,1024,1024*q,1024*q,true))});
+  if(freiflug){await ld('x_fo.jpg',i=>T.ostF=tex(i,0,0,512,2048,512*q,2048*q));await ld('x_go.jpg',i=>T.ostH=tex(i,0,0,1024,4096,1024*q,4096*q,true));await ld('x_fs.jpg',i=>T.suedF=tex(i,0,0,2048,512,2048*q,512*q));await ld('x_gs.jpg',i=>T.suedH=tex(i,0,0,4096,1024,4096*q,1024*q,true));
+    await ld('x_mf.jpg',i=>zu.mid.forEach((_,k)=>T.mF.push(tex(i,(k&7)*256,(k>>3)*256,256,256,256,256))));for(let a=0;a*9<zu.mid.length;a++)await ld(`x_m${a}.jpg`,i=>{for(let k=0;k<9&&a*9+k<zu.mid.length;k++)T.mH.push(tex(i,k%3*1024,(k/3|0)*1024,1024,1024,1024*q,1024*q,true))})}
   await ld('f_f.jpg',i=>bau.fine.forEach((_,k)=>T.fF.push(tex(i,k%3*512,(k/3|0)*512,512,512,512*q,512*q))));
   for(let k=0;k<bau.fine.length;k++)await ld(`f${k}.jpg`,i=>T.fH.push(tex(i,0,0,2048,2048,2048*q,2048*q,true)));
   await new Promise(r=>setTimeout(r,20));
@@ -61,17 +71,18 @@ export async function createAlpen(view,progress){
         vec3 wc=pow(c0,vec3(2.2))*vec3(.9,1.5,1.45)*sh+vec3(.0,.012,.016);col=mix(wc,sky,F)+vec3(3.,2.7,2.3)*pow(max(dot(R,sunD),0.),260.);}}`:''}
       ${OUT}
     }`});
-  const mFern=mat(T.fern,null,-32768,-32768,65536,65536),mWeit=mat(T.weitF,T.weitH,-16384,-12288,32768,24576,1),mMid=bau.mid.map(([i,j],k)=>mat(T.mF[k],T.mH[k],i*2048,j*2048,2048,2048,1)),mFine=bau.fine.map(([i,j],k)=>mat(T.fF[k],T.fH[k],i*1024,j*1024,1024,1024,1));
+  const mFern=mat(T.fern,null,-32768,-32768,65536,65536),mWeit=mat(T.weitF,T.weitH,-16384,-12288,32768,24576,1),mOst=freiflug&&mat(T.ostF,T.ostH,16384,-12288,8192,32768,1),mSued=freiflug&&mat(T.suedF,T.suedH,-16384,12288,32768,8192,1),mMid=[...bau.mid,...zu.mid].map(([i,j],k)=>mat(T.mF[k],T.mH[k],i*2048,j*2048,2048,2048,1)),mFine=bau.fine.map(([i,j],k)=>mat(T.fF[k],T.fH[k],i*1024,j*1024,1024,1024,1));
 
   /* ---------- Gelände als Baum aus Quadraten: nah feiner, fern gröber ---------- */
   const Q=64,NV=(Q+1)*(Q+1)+4*(Q+1),terr=new THREE.Group();group.add(terr);
   const idx=(()=>{const I=[],w=Q+1;for(let j=0;j<Q;j++)for(let i=0;i<Q;i++){const a=j*w+i;(i+j)%2?I.push(a,a+w,a+1,a+1,a+w,a+w+1):I.push(a,a+w,a+w+1,a,a+w+1,a+1)}
     const s=w*w;for(let e=0;e<4;e++)for(let i=0;i<Q;i++){const v=e==0?i:e==1?Q*w+i:e==2?i*w:i*w+Q,d=e<2?1:w,b=s+e*w+i;e==0||e==3?I.push(v,v+d,b,v+d,b+1,b):I.push(v,b,v+d,v+d,b,b+1)}return new THREE.BufferAttribute(new Uint16Array(I),1)})();
   const node=(x,z,s)=>({x,z,s,kids:null,mesh:null,used:0,y0:0,y1:3000,min:0});
-  const material=n=>{if(n.s<=1024){const k=fine(Math.floor(n.x/1024),Math.floor(n.z/1024));if(k!==undefined)return mFine[k]}if(n.s<=2048){const k=mid(Math.floor(n.x/2048),Math.floor(n.z/2048));if(k!==undefined)return mMid[k]}return n.x>=-16384&&n.x+n.s<=16384&&n.z>=-12288&&n.z+n.s<=12288?mWeit:mFern};
+  const material=n=>{if(n.s<=1024){const k=fine(Math.floor(n.x/1024),Math.floor(n.z/1024));if(k!==undefined)return mFine[k]}if(n.s<=2048){const k=mid(Math.floor(n.x/2048),Math.floor(n.z/2048));if(k!==undefined)return mMid[k]}if(n.x>=-16384&&n.x+n.s<=16384&&n.z>=-12288&&n.z+n.s<=12288)return mWeit;if(freiflug&&n.x>=16384&&n.x+n.s<=24576&&n.z>=-12288&&n.z+n.s<=20480)return mOst;return freiflug&&n.x>=-16384&&n.x+n.s<=16384&&n.z>=12288&&n.z+n.s<=20480?mSued:mFern};
+  const RO=freiflug?24576:16384,RU=freiflug?20480:12288; // bis hierhin reichen die 32-m-Höhen
   // Kleinste sinnvolle Kachel, abhängig davon, wie fein die Daten hier sind
   const least=n=>{if(n.s<=1024&&fine(Math.floor(n.x/1024),Math.floor(n.z/1024))!==undefined)return 256;if(n.s<=2048&&mid(Math.floor(n.x/2048),Math.floor(n.z/2048))!==undefined)return fineIn(n)?256:512;
-    if(n.x+n.s<=-16384||n.x>=16384||n.z+n.s<=-12288||n.z>=12288)return 8192;return n.s>2048?512:2048};
+    if(n.x+n.s<=-16384||n.x>=RO||n.z+n.s<=-12288||n.z>=RU)return 8192;return n.s>2048?512:2048};
   const fineIn=n=>{for(let i=0;i<2;i++)for(let j=0;j<2;j++)if(fine(Math.floor(n.x/1024)+i,Math.floor(n.z/1024)+j)!==undefined)return true;return false};
   const G=new Float32Array((Q+3)*(Q+3));let live=[],built=0;
   const build=n=>{const d=n.s/Q,w=Q+3,P=new Float32Array(NV*3),Nn=new Int8Array(NV*3);let lo=1e9,hi=-1e9;for(let j=0;j<w;j++)for(let i=0;i<w;i++)G[j*w+i]=ground(n.x+(i-1)*d,n.z+(j-1)*d);
@@ -126,7 +137,7 @@ export async function createAlpen(view,progress){
       float fr=.05+.95*pow(1.-max(dot(n,V),0.),5.);vec3 R=reflect(-V,n);vec3 sky=mix(vec3(.5,.57,.68),vec3(.2,.34,.62),clamp(R.y*1.5,0.,1.));col=mix(col,glas+sky*(fr+.08),m);
       ${OUT}
     }`});
-  for(const g of bau.bau){const p=bin(g.p,Int16Array),u=bin(g.u,Int16Array),d=bin(g.i,Int16Array),I=new Uint32Array(d.length);for(let i=0,v=0;i<d.length;i++)I[i]=v+=d[i];const b=new THREE.BufferGeometry();
+  for(const g of[...bau.bau,...zu.bau]){const p=bin(g.p,Int16Array),u=bin(g.u,Int16Array),d=bin(g.i,Int16Array),I=new Uint32Array(d.length);for(let i=0,v=0;i<d.length;i++)I[i]=v+=d[i];const b=new THREE.BufferGeometry();
     b.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(p,v=>v*g.e),3));b.setAttribute('aT',new THREE.BufferAttribute(Float32Array.from(u,v=>v/10),2));b.setAttribute('aC',new THREE.BufferAttribute(bin(g.c,Uint8Array),3,true));b.setAttribute('aS',new THREE.BufferAttribute(bin(g.s,Uint8Array),1));b.setIndex(new THREE.BufferAttribute(I,1));
     const m=new THREE.Mesh(b,mBau);m.position.set(...g.o);m.updateMatrix();group.add(m)}
 
@@ -146,6 +157,9 @@ export async function createAlpen(view,progress){
     const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(L),new THREE.LineBasicMaterial({color:'#2c3032',transparent:true,opacity:.8}));fuege(l);
     for(const[f,o]of[[.35,-7.1],[.72,7.1]]){const v=b.clone().lerp(c,f);v.y-=600*f*(1-f);v.x+=o;const k=new THREE.Mesh(new THREE.BoxGeometry(4.4,3.2,7),new THREE.MeshStandardMaterial({color:'#e8ecee',roughness:.4}));k.position.set(v.x,v.y-7,v.z);fuege(k);fuege(stab(V3(v.x,v.y,v.z),V3(v.x,v.y-5.5,v.z),.2,steel))}}
 
+  // highline179 bei Reutte: 406 m lange Hängebrücke zwischen den beiden Talseiten, Lage nach dem Gelände
+  if(freiflug){const L=[],dunkel=new THREE.LineBasicMaterial({color:'#3a3f42'}),p=(t,o,h)=>V3(-10462+248*t+o*.78,1080-9.8*t-4*15*t*(1-t)+h,3612+316*t-o*.62);for(let i=0;i<60;i++){const a=i/60,b=(i+1)/60;for(const o of[-.9,.9]){for(const h of[0,1.3])L.push(p(a,o,h),p(b,o,h));L.push(p(a,o,0),p(a,o,1.3))}const m=stab(p(a,0,0),p(b,0,0),.6,steel,4);fuege(m)}fuege(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(L),dunkel))}
+
   /* ---------- Ringe, Wegweiser aus Licht, Ziel ---------- */
   const glow={blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,side:THREE.DoubleSide};let play=null,rings=[],beam=null;
   const weg=new THREE.BufferGeometry(),WN=70,wegP=new THREE.BufferAttribute(new Float32Array(WN*3),3);weg.setAttribute('position',wegP);
@@ -158,22 +172,29 @@ export async function createAlpen(view,progress){
         float a=(.20+.75*max(rand,pf))*smoothstep(25.,90.,d)*smoothstep(${(BN*BS).toFixed(1)},1500.,b.y);gl_FragColor=vec4(mix(vec3(1.,.42,.10),vec3(1.,.86,.55),max(rand*.7,pf)),a);}`}));m.frustumCulled=false;m.renderOrder=2;group.add(m);return m})();
 
   /* ---------- Gipfelnamen: immer gleich groß, nur bei freier Sicht, ohne Überlappung ---------- */
-  const namen=A.GIPFEL.map(([n,h,x,z])=>{const c=document.createElement('canvas'),g=c.getContext('2d'),hs=h.toLocaleString('de-DE')+' m',F='600 34px Saira,sans-serif',F2='400 28px Saira,sans-serif';g.font=F;const w=Math.ceil(g.measureText(n).width)+28,H=104;c.width=w;c.height=H;
-    g.textAlign='center';g.lineJoin='round';g.strokeStyle='#1b0a06cc';g.fillStyle='#fff';g.shadowColor='#1b0a06';for(const[t,f,y]of[[n,F,34],[hs,F2,68]]){g.font=f;g.lineWidth=7;g.shadowBlur=6;g.strokeText(t,w/2,y);g.shadowBlur=0;g.fillStyle=t===n?'#fff':'#ffd7a3';g.fillText(t,w/2,y)}
-    g.beginPath();g.moveTo(w/2-10,82);g.lineTo(w/2+10,82);g.lineTo(w/2,99);g.closePath();g.lineWidth=5;g.stroke();g.fillStyle='#ffd7a3';g.fill();
-    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;texs.push(t);
-    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,sizeAttenuation:false,toneMapped:false,opacity:0}));s.center.set(.5,0);s.visible=false;s.renderOrder=3;group.add(s);
-    return{s,x,y:ground(x,z)+22,z,b:w/H,frei:false,an:false,d:0,o:0}});
+  // da = schon besucht (freier Flug): grün mit Haken. Orte aus ZIELE gibt es nur im freien Flug
+  const schild=(n,h,x,y,z,weit,nur)=>{const c=document.createElement('canvas'),hs=h?h.toLocaleString('de-DE')+' m':'',o={x,y,z,weit,nur,n,da:false,frei:false,an:false,d:0,o:0},F='600 34px Saira,sans-serif',F2='400 28px Saira,sans-serif',H=hs?104:72;
+    const male=da=>{const g=c.getContext('2d'),e=da?34:0;g.font=F;const w=Math.ceil(g.measureText(n).width)+28+e;c.width=w;c.height=H;o.b=w/104;o.h=H/104;const m=w/2+e/2;
+      g.textAlign='center';g.lineJoin=g.lineCap='round';g.strokeStyle='#1b0a06cc';g.shadowColor='#1b0a06';for(const[t,f,y,k]of[[n,F,34,da?'#a8ecb8':'#fff'],...(hs?[[hs,F2,68,'#ffd7a3']]:[])]){g.font=f;g.lineWidth=7;g.shadowBlur=6;g.strokeText(t,m,y);g.shadowBlur=0;g.fillStyle=k;g.fillText(t,m,y)}
+      if(da)for(const[f,l]of[['#1b0a06cc',12],['#5fe085',6]]){g.beginPath();g.moveTo(14,23);g.lineTo(22,32);g.lineTo(37,12);g.strokeStyle=f;g.lineWidth=l;g.stroke()}
+      const u=H-22;g.beginPath();g.moveTo(m-10,u);g.lineTo(m+10,u);g.lineTo(m,H-5);g.closePath();g.strokeStyle='#1b0a06cc';g.lineWidth=5;g.stroke();g.fillStyle=da?'#5fe085':'#ffd7a3';g.fill();return m/w};
+    const mitte=male(false),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;texs.push(t);
+    const s=o.s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,sizeAttenuation:false,toneMapped:false,opacity:0}));s.center.set(mitte,0);s.visible=false;s.renderOrder=3;group.add(s);
+    o.neu=da=>{o.da=da;s.center.x=male(da);t.dispose();t.needsUpdate=true};return o};
+  const hoch=(x,z,r)=>{let y=ground(x,z);for(let i=-r;i<=r;i+=2)for(let j=-r;j<=r;j+=2)if(r)y=Math.max(y,top(x+i,z+j));return y};
+  const namen=[...A.GIPFEL.map(([n,h,x,z])=>schild(n,h,x,ground(x,z)+22,z,24000,false)),...(freiflug?A.ZIELE.map(([n,x,z,weit,r,h])=>schild(n,0,x,hoch(x,z,r)+h,z,weit,true)):[])];
   const vS=new THREE.Vector2(),vV=new THREE.Vector3();let nr=0,lt=0;
   const frei=(n,c)=>{for(let k=1;k<72;k++){const t=k/72;if(n.d*(1-t)<160)break;if(ground(c.x+(n.x-c.x)*t,c.z+(n.z-c.z)*t)>c.y+(n.y-c.y)*t)return false}return true};
-  const beschriften=(cam,now,jump)=>{const c=cam.position,dt=Math.min(.1,Math.max(0,now-lt));lt=now;renderer.getSize(vS);
+  const wert=n=>(n.d-(n.an?1500:0))*(n.da?1.6:1); // was schon steht, bleibt eher stehen, Offenes hat Vorrang
+  const beschriften=(cam,now,jump)=>{const Fr=!!A.M.frei,Z=A.ZEIGE,c=cam.position,dt=Math.min(.1,Math.max(0,now-lt));lt=now;renderer.getSize(vS);
     for(const n of namen)n.d=Math.hypot(n.x-c.x,n.z-c.z);
-    for(let i=0;i<(jump?namen.length:2);i++){const n=namen[nr++%namen.length];n.frei=n.d>450&&n.d<24000&&frei(n,c)}
-    const px=clamp(vS.y*.125,43,66)*2*Math.tan(cam.fov*Math.PI/360)/vS.y,W=px*vS.y/Math.tan(cam.fov*Math.PI/360)/vS.y/cam.aspect,H=W*cam.aspect,belegt=[]; // W, H = Schildhöhe in Bildkoordinaten, quer und hoch
-    cam.updateMatrixWorld();for(const n of[...namen].sort((a,b)=>a.d-(a.an?1500:0)-b.d+(b.an?1500:0))){let ok=A.ZEIGE.gipfel&&n.frei;if(ok){vV.set(n.x,n.y,n.z).applyMatrix4(cam.matrixWorldInverse);if(vV.z>0)ok=false;else{vV.applyMatrix4(cam.projectionMatrix);const w=W*n.b/2,r=[vV.x-w,vV.y,vV.x+w,vV.y+H];ok=Math.abs(vV.x)<1.1&&Math.abs(vV.y)<1.1&&!belegt.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);if(ok)belegt.push(r)}}
-      n.an=ok;n.o=jump?+ok:clamp(n.o+(ok?dt:-dt)*4,0,1);n.s.visible=n.o>.01;if(n.s.visible){n.s.material.opacity=n.o*(1-.35*clamp((n.d-9000)/15000,0,1));n.s.scale.set(px*n.b,px,1);n.s.position.set(n.x,n.y,n.z).lerp(c,.05)}}};
+    for(let i=0;i<(jump?namen.length:2);i++){const n=namen[nr++%namen.length];n.frei=n.d>(Fr?250:450)&&n.d<n.weit&&(Fr||!n.nur)&&frei(n,c)}
+    if(freiflug)for(const n of namen){const da=Fr&&!!Z.da?.has(n.n);if(da!==n.da)n.neu(da)}
+    const px=clamp(vS.y*.125,43,66)*2*Math.tan(cam.fov*Math.PI/360)/vS.y,W=px*vS.y/Math.tan(cam.fov*Math.PI/360)/vS.y/cam.aspect,H=W*cam.aspect,X=x=>x*2/vS.x,Y=y=>y*2/vS.y,belegt=Fr?[...(Z.karte?[[1-X(216),1-Y(230),1,1]]:[]),[-X(75),-.85,X(75),-.1],[-1,1-Y(78),X(190)-1,1],[1-X(235),1-Y(62),1,1],[-X(165),1-Y(74),X(165),1],[-1,-1,X(130)-1,Y(130)-1],[1-X(150),-1,1,Y(105)-1],...(Z.tafel?[[-X(320),-1,X(320),Y(105)-1]]:[])]:[],voll=belegt.length+14; // W, H = Schildhöhe in Bildkoordinaten, quer und hoch
+    cam.updateMatrixWorld();for(const n of[...namen].sort((a,b)=>wert(a)-wert(b))){let ok=(Fr||Z.gipfel)&&n.frei&&(!Fr||belegt.length<voll);if(ok){vV.set(n.x,n.y,n.z).applyMatrix4(cam.matrixWorldInverse);if(vV.z>0)ok=false;else{vV.applyMatrix4(cam.projectionMatrix);const w=W*n.b/2,r=[vV.x-w,vV.y,vV.x+w,vV.y+H*n.h];ok=Math.abs(vV.x)<1.1&&Math.abs(vV.y)<1.1&&!belegt.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);if(ok)belegt.push(r)}}
+      n.an=ok;n.o=jump?+ok:clamp(n.o+(ok?dt:-dt)*4,0,1);n.s.visible=n.o>.01;if(n.s.visible){n.s.material.opacity=n.o*(1-.35*clamp((n.d-9000)/15000,0,1));n.s.scale.set(px*n.b,px*n.h,1);n.s.position.set(n.x,n.y,n.z).lerp(c,.05)}}};
   function setup(){
-    if(play){group.remove(play);play.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}play=new THREE.Group();group.add(play);rings=[];
+    if(play){group.remove(play);play.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}play=new THREE.Group();group.add(play);rings=[];beam=null;wegM.visible=band.visible=false;if(A.M.frei)return;
     A.GATES.forEach((s,i)=>{const o=new THREE.Mesh(new THREE.TorusGeometry(s.r+s.r*.07,s.r*.07,10,64),new THREE.MeshBasicMaterial({color:'#fff',transparent:true}));
       o.add(new THREE.Mesh(new THREE.CircleGeometry(s.r,48),new THREE.ShaderMaterial({...glow,vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;void main(){gl_FragColor=vec4(1.,.34,.12,.10+.65*pow(length(u),5.));}'})));
       o.position.set(s.x,s.y,s.z);o.lookAt(s.x+s.nx,s.y+s.ny,s.z+s.nz);o.userData.i=i;play.add(o);rings.push(o)});
@@ -181,7 +202,7 @@ export async function createAlpen(view,progress){
     [0,1,2,3].forEach(k=>{const g=new THREE.RingGeometry(R*(k?.2+.267*(k-1):0),R*(.2+.267*k),48,8);g.rotateX(-Math.PI/2);const q=g.attributes.position;for(let i=0;i<q.count;i++)q.setY(i,ground(Z.x+q.getX(i),Z.z+q.getZ(i))-y+.35);goal.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:k%2?'#d8321a':'#fff',transparent:true,opacity:.72,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-40})))});
     beam=new THREE.Mesh(new THREE.CylinderGeometry(R,R,120,40,1,true),new THREE.ShaderMaterial({...glow,vertexShader:'varying float u;void main(){u=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float u;void main(){gl_FragColor=vec4(1.,.25,.12,.30*(1.-u)*(1.-u));}'}));beam.position.y=60;goal.add(beam);play.add(goal)}
   let lx=1e9,ly=0,lz=0;
-  return{group,sun,region:'alpen',far:60000,ohneBerge:true,setup,setHigh(v){dicht=v;fein=v?1.12:.85;R2.value=v?1150:760;tx=1e9},
+  return{group,sun,region:freiflug?'alpen-frei':'alpen',karte:freiflug?relief(1000,800,FENSTER['alpen-frei'],1):null,far:60000,ohneBerge:true,setup,setHigh(v){dicht=v;fein=v?1.12:.85;R2.value=v?1150:760;tx=1e9},
     get info(){return{built,live:live.length,vis:live.filter(n=>n.mesh.visible).length,baum:tg.instanceCount}},
     update(st,now,{cam}){const c=cam.position,jump=Math.hypot(c.x-lx,c.y-ly,c.z-lz)>250;lx=c.x;ly=c.y;lz=c.z;terrain(c,jump?400:3);wald(c);beschriften(cam,now,jump);
       if(!beam)return;beam.visible=!(st.chute>0&&st.h<14);const n=st.stage||0;

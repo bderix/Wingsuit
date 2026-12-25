@@ -1,13 +1,14 @@
 // Karte der Alpen-Mission: Relief aus den Höhendaten, Strecke, Gipfel und Orte. Klein im Flug, groß in der Pause.
 import {W,GIPFEL,LAKES,M,at,ground,LEN} from './alpen.js';
 import {clamp,lerp} from './world.js';
-const X0=-11500,Z0=-9900,X1=15500,Z1=8900; // Ausschnitt in Metern
+const X0=-11500,Z0=-9900,X1=15500,Z1=8900,[X0_,Z0_,X1_,Z1_]=[X0,Z0,X1,Z1]; // Ausschnitt in Metern
 const ORT=[['Eibsee',8700,3900,1],['Linderhof',2500,-8210,-1],['Neuschwanstein',-8369,-6600,1]];
 const grund=new Map(); // fertige Untergründe je Größe
-function relief(w,h){
-  const k=w+'x'+h;if(grund.has(k))return grund.get(k);const c=document.createElement('canvas'),q=w>500?2:1,a=Math.ceil(w/q),b=Math.ceil(h/q);c.width=a;c.height=b;
+const PLANSEE=[-7600,0,0,5600,975.3];
+export function relief(w,h,R=[X0_,Z0_,X1_,Z1_],q=w>500?2:1){
+  const[X0,Z0,X1,Z1]=R,k=w+'x'+h+R;if(grund.has(k))return grund.get(k);const c=document.createElement('canvas'),a=Math.ceil(w/q),b=Math.ceil(h/q);c.width=a;c.height=b;
   const g=c.getContext('2d'),I=g.createImageData(a,b),d=(X1-X0)/a,e=(Z1-Z0)/b,H=new Float32Array((a+1)*(b+1));for(let j=0;j<=b;j++)for(let i=0;i<=a;i++)H[j*(a+1)+i]=ground(X0+i*d,Z0+j*e);
-  for(let j=0;j<b;j++)for(let i=0;i<a;i++){const o=j*(a+1)+i,y=H[o],l=clamp(.86+((H[o+1]-y)/d+(H[o+a+1]-y)/e)*.62,.45,1.35),t=clamp((y-750)/1000,0,1),s=clamp((y-1750)/500,0,1),x=X0+i*d,z=Z0+j*e,see=LAKES.some(q=>Math.abs(y-q[4])<.3&&x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]),n=(j*a+i)*4;
+  for(let j=0;j<b;j++)for(let i=0;i<a;i++){const o=j*(a+1)+i,y=H[o],l=clamp(.86+((H[o+1]-y)/d+(H[o+a+1]-y)/e)*.62,.45,1.35),t=clamp((y-750)/1000,0,1),s=clamp((y-1750)/500,0,1),x=X0+i*d,z=Z0+j*e,see=[...LAKES,PLANSEE].some(q=>Math.abs(y-q[4])<(q===PLANSEE?.8:.3)&&x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]),n=(j*a+i)*4;
     for(let v=0;v<3;v++)I.data[n+v]=see?[58,120,160][v]:lerp(lerp([104,122,74][v],[70,92,60][v],t),[176,170,160][v],s)*l;I.data[n+3]=255}
   g.putImageData(I,0,0);if(grund.size>3)grund.clear();grund.set(k,c);return c}
 export function zeichneKarte(c,st,gross){

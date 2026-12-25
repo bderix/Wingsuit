@@ -5,7 +5,7 @@ import {fresh,place,step,pilot,STARTS,NEAR} from './flight.js';
 import * as muc from './city.js';
 import * as traum from './traum.js';
 import * as alpen from './alpen.js';
-import {createAlpen,SIZE as ALPEN} from './alpenbild.js';
+import {createAlpen,SIZE as ALPEN,SIZE_FREI} from './alpenbild.js';
 import {zeichneKarte} from './alpenkarte.js';
 import {zeichneStadt,ortBei} from './stadtkarte.js';
 import * as frei from './frei.js';
@@ -18,12 +18,13 @@ import {createTon} from './musik.js';
 const $=i=>document.getElementById(i),RAD=Math.PI/180,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 /* ---------- Missionen ----------
-   Nummern bleiben fest: 0 Schlucht, 1 Sternentor, 2 bis 6 München, 7 Flugschule, 8 und 9 Alpen, 10 Stadtentdecker in München, 11 und 12 Freiflug über München (ohne Wertung). ORDER = Reihenfolge der Karten */
-const SCHULE=7,ORDER=[7,0,8,9,11,12,10,2,3,4,5,6,1];
+   Nummern bleiben fest: 0 Schlucht, 1 Sternentor, 2 bis 6 München, 7 Flugschule, 8 und 9 Alpen, 10 Stadtentdecker in München, 11 und 12 Freiflug über München (ohne Wertung), 13 Freiflug über die Alpen. ORDER = Reihenfolge der Karten */
+const SCHULE=7,ORDER=[7,0,8,9,13,11,12,10,2,3,4,5,6,1];
 const SCHLUCHT={id:'schlucht',art:'punkte',gold:8000,silber:5000,bronze:2500,name:'Schlucht',text:'Flieg so nah am Fels, wie du dich traust. Je länger du dranbleibst, desto mehr zählt es. Durch die Felsbögen gibt es Extrapunkte.'};
-const ALL=[null,traum.M,...muc.MISSIONS,null,...alpen.MISSIONEN,muc.ENTDECKER,...muc.FREI],mission=l=>ALL[l];
+const ALL=[null,traum.M,...muc.MISSIONS,null,...alpen.MISSIONEN,muc.ENTDECKER,...muc.FREI,alpen.FREI],mission=l=>ALL[l];
+const berge=m=>!!(m?.tour||m?.alp),passt=m=>city&&(city.region===m.region||city.region==='alpen-frei'&&m.region==='alpen'); // die Daten für den Freiflug enthalten auch alles für die beiden anderen Alpen-Missionen
 const title=l=>l===SCHULE?'Flugschule':(ALL[l]||SCHLUCHT).name;
-const bild=l=>`karte-${['schlucht','traum',...muc.MISSIONS.map(m=>m.id),'schule','alpen','wissen','stadtwissen','frei-alt','frei-muc'][l]}.jpg`;
+const bild=l=>`karte-${['schlucht','traum',...muc.MISSIONS.map(m=>m.id),'schule','alpen','wissen','stadtwissen','frei-alt','frei-muc','frei-alp'][l]}.jpg`;
 // Anzüge: Farbe (linear), Farbfeld im Menü, nötige Sterne
 const ANZUEGE=[['Rot',null,'#d8321a',0],['Blau',[.02,.16,.62],'#2a6fe0',3],['Grün',[.03,.34,.10],'#2c9f52',8],['Violett',[.26,.05,.55],'#8a43d6',14],['Gold',[.80,.42,.04],'#f0b429',21],['Polarlicht',[.35,.5,.6],'conic-gradient(#ff7ac8,#ffd76a,#7af0b0,#6ab8ff,#c08aff,#ff7ac8)',30]];
 const MAXST=39; // 1 Schlucht + 2 Alpen + 6 München + 4 Stufen, je 3 Sterne
@@ -52,7 +53,7 @@ function eintragen(v){const r=regel(level),k=key(r),old=bests[k],vor=summe(),rec
 /* ---------- Einstellungen ---------- */
 let view=null;$('netz').hidden=!rang.ONLINE;
 const SETS=[['roll','In die Kurve legen','Winkel für volle Schräglage',12,45,4],['pitch','Stürzen und Abfangen','Winkel für vollen Sturz',10,34,2]];
-const WAHL=[['finger','Steuerung',()=>cfg.finger?'mit dem Finger':'durch Kippen'],['invert','Stürzen beim Kippen',()=>cfg.invert?'nach hinten':'nach vorne'],['musik','Musik',()=>cfg.musik?'an':'aus'],['sound','Wind und Klänge',()=>cfg.sound?'an':'aus'],['fine','Grafik',()=>cfg.fine?'hoch':'sparsam'],['orte','Namen von Gebäuden und Plätzen in München',()=>cfg.orte?'an':'aus'],['karte','Karte in München',()=>cfg.karte?'eingeblendet':'aus'],['gipfel','Gipfelnamen in den Alpen',()=>cfg.gipfel?'an':'aus'],['strecke','Strecke in den Alpen',()=>cfg.strecke?'eingeblendet':'aus'],['fakten','Fakten zur Umgebung',()=>cfg.fakten?'an':'aus']];
+const WAHL=[['finger','Steuerung',()=>cfg.finger?'mit dem Finger':'durch Kippen'],['invert','Stürzen beim Kippen',()=>cfg.invert?'nach hinten':'nach vorne'],['musik','Musik',()=>cfg.musik?'an':'aus'],['sound','Wind und Klänge',()=>cfg.sound?'an':'aus'],['fine','Grafik',()=>cfg.fine?'hoch':'sparsam'],['orte','Namen von Gebäuden und Plätzen in München',()=>cfg.orte?'an':'aus'],['karte','Karte in München und in allen Freiflügen',()=>cfg.karte?'eingeblendet':'aus'],['gipfel','Gipfelnamen in den Alpen',()=>cfg.gipfel?'an':'aus'],['strecke','Strecke in den Alpen',()=>cfg.strecke?'eingeblendet':'aus'],['fakten','Fakten zur Umgebung',()=>cfg.fakten?'an':'aus']];
 $('sets').innerHTML=SETS.map(([k,n,d])=>`<div class="set"><span>${n}<small>${d}</small></span><button id="${k}-m" aria-label="${n}: kleinerer Winkel">−</button><div class="num" id="${k}-v"></div><button id="${k}-p" aria-label="${n}: größerer Winkel">+</button></div>`).join('')
  +WAHL.map(([k,n])=>`<div class="set"><span>${n}</span><button class="wide" id="w-${k}"></button></div>`).join('')+'<div class="set"><span>Spielstand</span><button class="wide" id="weg">Löschen</button></div>';
 const showSets=()=>{for(const [k] of SETS)$(k+'-v').textContent=cfg[k]+'°';for(const[k,,f]of WAHL)$('w-'+k).textContent=f();$('weg').textContent='Löschen'};
@@ -188,19 +189,20 @@ function flyAlpen(dt){
   if(st.done){const d=Math.hypot(st.x-alpen.M.goal.x,st.z-alpen.M.goal.z);if(st.done==='daneben')time+=10;ende(time,`${st.hitN} von ${alpen.GATES.length} Ringen, ${stuerze()}, ${st.done==='ziel'?`gelandet ${Math.round(d)} m neben der Zielmitte`:'daneben gelandet (10 Sekunden Strafe)'}.`)}
 }
 
-/* Freier Flug über München: Orte entdecken, solange man mag. Wer über einen Ort fliegt, erfährt etwas über ihn, auch beim zweiten Mal */
-let F=null,wart=[],gezeigt={},kette=0,fertig=0,randT=0;
+/* Freier Flug über München oder die Alpen: Orte entdecken, solange man mag. Wer über einen Ort fliegt, erfährt etwas über ihn, auch beim zweiten Mal */
+let F=null,wart=[],gezeigt={},kette=0,fertig=0,randT=0,hochT=0;
 const gesehen=f=>(wissen.anzahl(f.id)||0);
-function freiNeu(){F=mis?.frei?frei.fluege(mis.region):null;wart=[];gezeigt={};kette=fertig=randT=0;muc.ZEIGE.da=F?.da||null;muc.ZEIGE.ziel=null}
+function freiNeu(){F=mis?.frei?frei.fluege(mis.region):null;wart=[];gezeigt={};kette=fertig=randT=hochT=0;for(const Z of[muc.ZEIGE,alpen.ZEIGE]){Z.da=F?.da||null;Z.ziel=null}}
 const zeigeOrt=o=>{const f=infos(o).sort((a,b)=>gesehen(a)-gesehen(b))[0];wart.push(f);if(wart.length>3)wart.shift();gezeigt[o]=time};
 function flyFrei(dt){
-  const r0=st.rand;muc.step(st,inp[0],inp[1],dt);time+=dt;kette-=dt;const{neu,hier}=F.schritt(st);muc.ZEIGE.ziel=F.ziel;
+  const r0=st.rand;G.step(st,inp[0],inp[1],dt);time+=dt;kette-=dt;const{neu,hier,hoch}=F.schritt(st);G.ZEIGE.ziel=F.ziel;
+  if(hoch&&!neu&&time>hochT){hochT=time+12;say('',`${hoch.name} liegt tief unter dir. Flieg weiter hinunter, um den Ort zu entdecken`,2600)}
   if(neu){const n=F.da.size;combo=kette>0?combo+1:0;kette=6;ton.tor(n===F.L.length,Math.min(12,combo));try{navigator.vibrate?.(25)}catch(e){}zeigeOrt(neu.name);if(!cfg.fakten)say(neu.name,`${n} von ${F.L.length} Orten entdeckt`,1500);if(n===F.L.length)fertig=14}
   else if(hier&&!tafel&&!wart.length&&time-(gezeigt[hier.name]??-99)>45)zeigeOrt(hier.name);
   if(tafel&&(tafel.rest-=dt*(wart.length&&tafel.rest<4?3:1))<=-.4)tafel=null;
   if(!cfg.fakten){tafel=null;wart=[]}else if(!tafel&&wart.length){const f=wart.shift();tafel={f,rest:11};wissen.merke(f.id)}
-  if(st.rand&&!r0&&time>randT){randT=time+20;say('','Hier endet die Karte, es geht zurück zur Stadt',2200)}
-  if(fertig>0&&(fertig-=dt)<=0){result=true;pause();ton.jubel(3);ergebnis(-1,`Alle ${F.L.length} Orte entdeckt`,'Du kennst dich jetzt aus. Du kannst weiter über die Stadt fliegen oder alle Orte noch einmal neu entdecken.',null,'Weiterfliegen',()=>{result=false;go()},'Neu entdecken',()=>{frei.vergiss(mis.region);go()})}
+  if(st.rand&&!r0&&time>randT){randT=time+20;say('',mis.alp?'Hier endet die Karte, es geht zurück zu den Bergen':'Hier endet die Karte, es geht zurück zur Stadt',2200)}
+  if(fertig>0&&(fertig-=dt)<=0){result=true;pause();ton.jubel(3);ergebnis(-1,`Alle ${F.L.length} Orte entdeckt`,`Du kennst dich jetzt aus. Du kannst weiter ${mis.alp?'über die Berge':'über die Stadt'} fliegen oder alle Orte noch einmal neu entdecken.`,null,'Weiterfliegen',()=>{result=false;go()},'Neu entdecken',()=>{frei.vergiss(mis.region);go()})}
 }
 
 /* Fakten zur Umgebung: in beiden Alpen-Missionen und im Stadtentdecker, jeweils kurz vor dem passenden Ort. Abschaltbar */
@@ -211,7 +213,7 @@ function fakten(dt){if(tafel&&(tafel.rest-=dt)<=-3)tafel=null;if(!cfg.fakten||st
   const E=mis.entdecken,p=E?(time<2.5?-1:st.stage):st.s; // in München zählt der letzte Ring, in den Alpen die Strecke
   while(folge.length&&p>folge[0][0]+(E?1:2600))folge.shift(); // zu spät, der Ort ist vorbei
   if(!tafel&&folge.length&&p>=folge[0][0]){const f=folge.shift()[1];tafel={f,rest:11};wissen.merke(f.id)}}
-function tafelZeigen(){const an=!!tafel&&tafel.rest>0&&!(dead>0)&&cfg.fakten;muc.ZEIGE.tafel=an;$('fakt').hidden=!an;$('hud').classList.toggle('mitfakt',an);if(an&&$('fakt').dataset.k!==tafel.f.id){$('fakt').dataset.k=tafel.f.id;$('f-titel').textContent=F?`${tafel.f.ort}: ${tafel.f.titel}`:tafel.f.titel;$('f-text').textContent=tafel.f.kurz}}
+function tafelZeigen(){const an=!!tafel&&tafel.rest>0&&!(dead>0)&&cfg.fakten;muc.ZEIGE.tafel=alpen.ZEIGE.tafel=an;$('fakt').hidden=!an;$('hud').classList.toggle('mitfakt',an);if(an&&$('fakt').dataset.k!==tafel.f.id){$('fakt').dataset.k=tafel.f.id;$('f-titel').textContent=F?`${tafel.f.ort}: ${tafel.f.titel}`:tafel.f.titel;$('f-text').textContent=tafel.f.kurz}}
 const artikel=f=>{const a=elem('article'),q=elem('a','','Quelle: '+f.quelle);q.href=f.url;q.target='_blank';q.rel='noopener';a.append(elem('h3','',f.titel),elem('p','',f.kurz+' '+f.mehr),q);return a};
 // Freier Flug: besuchte Orte mit allem Wissenswerten, die offenen nur mit Namen
 function buchFrei(m){const B=$('buch'),da=frei.besucht(m.region),L=frei.orte(m.region),z=L.filter(o=>!da.has(o.name));$('buch-t').textContent=`${da.size} von ${L.length} Orten entdeckt`;B.replaceChildren();
@@ -281,8 +283,8 @@ let kartenBild=0; // die kleine Karte wird nur bei jedem fünften Bild neu gezei
 function hud(now){
   const T=mis?.up,A=mis?.tour,S=level===SCHULE;
   set('kmh',String(Math.round((st.v+(st.wind||0))*3.6)));set('alt',T?st.stage+' von '+traum.GATES.length+' Toren':Math.max(0,Math.round(st.h))+' m über Grund'+(A&&!tafel?', Ring '+Math.min(alpen.GATES.length,st.stage+1)+'/'+alpen.GATES.length:mis?.entdecken&&!tafel&&!st.chute?', Ring '+Math.min(muc.M.steps.length,st.stage+1)+'/'+muc.M.steps.length:''));set('pts',F?`${F.da.size} / ${F.L.length}`:mis?clock(time):S?'Flugschule':fmt(pts));set('best',ziel());
-  tafelZeigen();const C=mis?.entdecken||F;$('karte').hidden=!(A&&cfg.strecke||C&&cfg.karte)||!!st.chute;$('karte').classList.toggle('stadt',!!C);muc.ZEIGE.karte=!!C&&!$('karte').hidden;$('hud').classList.toggle('stadtkarte',muc.ZEIGE.karte);if(!$('karte').hidden&&kartenBild++%5===0)C?zeichneStadt($('karte'),st,false,city.karte,mis.region,F):zeichneKarte($('karte'),st,false);
-  $('goal').hidden=!mis||F&&!F.ziel;if(!$('goal').hidden){const t=F?F.ziel:G.target(st),dx=t.x-st.x,dz=t.z-st.z,a=wrap(Math.atan2(dx,-dz)-st.dir);set('aim',t.name+' '+(A&&Math.hypot(dx,dz)>995?(Math.hypot(dx,dz)/1000).toFixed(1).replace('.',',')+' km':Math.round(Math.hypot(dx,dz)/10)*10+' m'));$('arrow').style.transform=`rotate(${a}rad)`}
+  tafelZeigen();const C=mis?.entdecken||F;$('karte').hidden=!(A&&cfg.strecke||C&&cfg.karte)||!!st.chute;$('karte').classList.toggle('stadt',!!C);muc.ZEIGE.karte=alpen.ZEIGE.karte=!!C&&!$('karte').hidden;$('hud').classList.toggle('stadtkarte',muc.ZEIGE.karte);if(!$('karte').hidden&&kartenBild++%5===0)C?zeichneStadt($('karte'),st,false,city.karte,mis.region,F):zeichneKarte($('karte'),st,false);
+  $('goal').hidden=!mis||F&&!F.ziel;if(!$('goal').hidden){const t=F?F.ziel:G.target(st),dx=t.x-st.x,dz=t.z-st.z,a=wrap(Math.atan2(dx,-dz)-st.dir);set('aim',t.name+' '+(berge(mis)&&Math.hypot(dx,dz)>995?(Math.hypot(dx,dz)/1000).toFixed(1).replace('.',',')+' km':Math.round(Math.hypot(dx,dz)/10)*10+' m'));$('arrow').style.transform=`rotate(${a}rad)`}
   $('done').style.width=clamp(F?F.da.size/F.L.length*100:T?st.s/traum.LEN*100:A?st.s/alpen.LEN*100:mis?(mis.entdecken?st.stage/muc.M.steps.length:time/muc.M.limit)*100:S?lek/UEB.length*100:(st.s-START)/(FINISH-START)*100,0,100)+'%';
   set('near',phase==='run'&&!S&&!F&&!dead&&!st.chute&&st.clear<NEAR?Math.max(1,Math.round(st.clear))+' m'+(!mis&&mult>=2?'  ×'+Math.floor(mult):''):'');
   $('fade').style.opacity=dead>0?clamp((1.5-dead)*1.6,0,1)*(dead<.12?dead/.12:1)*.9:0;
@@ -301,7 +303,7 @@ function hud(now){
   else if(flash&&now<flash.end){t=flash.t;s=flash.s}
   const key=t+'|'+s;if($('msg').dataset.k!==key){$('msg').dataset.k=key;$('msg').textContent=t;if(s){const e=document.createElement('small');e.textContent=s;$('msg').append(e)}}
 }
-const klang=()=>ton.tick({welt:mis?(mis.up?'traum':mis.tour?'schlucht':'stadt'):'schlucht',fliegt:phase!=='menu',spannung:phase==='run'?clamp((st.v-25)/35,0,.7)+clamp(1-st.clear/NEAR,0,1)*.3:0,wind:phase!=='menu'&&!dead,tempo:clamp((st.v+(st.wind||0)*.25-15)/55,0,1.2),nah:clamp(1-st.clear/NEAR,0,1)});
+const klang=()=>ton.tick({welt:mis?(mis.up?'traum':berge(mis)?'schlucht':'stadt'):'schlucht',fliegt:phase!=='menu',spannung:phase==='run'?clamp((st.v-25)/35,0,.7)+clamp(1-st.clear/NEAR,0,1)*.3:0,wind:phase!=='menu'&&!dead,tempo:clamp((st.v+(st.wind||0)*.25-15)/55,0,1.2),nah:clamp(1-st.clear/NEAR,0,1)});
 
 /* ---------- Menü ---------- */
 let back='home';
@@ -319,7 +321,7 @@ function karten(){ // Karten, Beschreibung und Startknopf auf den aktuellen Stan
   $('text').textContent=S?'Lerne in einer Minute, wie du kippst, stürzt und abfängst. Abstürzen kannst du hier nicht.':(m||SCHLUCHT).text+(m&&!m.up&&!m.tour&&!m.frei?' Helle Aufwinde tragen dich hoch.':'');
   const b=bests[key(r)];$('ziele').innerHTML=S?'':m?.frei?`<span><i style="background:#37b45a"></i>${frei.stand(m.region)[0]} von ${frei.stand(m.region)[1]} Orten entdeckt</span>`:[['#ffc53d','gold'],['#d5dbe2','silber'],['#d08a4e','bronze']].map(([c,k])=>`<span><i style="background:${c}"></i>${wert(r.art,r[k])}</span>`).join('')+(b===undefined?'':`<span>Dein Bestwert: ${wert(r.art,b)}</span>`);
   $('b-buch').hidden=!mitFakten(m);$('b-buch').textContent=m?.frei?'Orte ansehen':'Fakten nachlesen';$('stufen').hidden=!m?.up;[...$('stufen').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===cfg.stufe));
-  if(!busy)$('start').textContent=S?'Losfliegen':want===level?(m?.frei?'Losfliegen':'Abspringen'):`${m.up?'Fantasiewelt':m.tour?'Alpen':m.region==='alt'?'Altstadt':'Olympiapark'} laden (${Math.round((m.up?TRAUM:m.tour?ALPEN:Object.values(SIZES[m.region]).reduce((a,b)=>a+b))/1000)} MB)`}
+  if(!busy)$('start').textContent=S?'Losfliegen':want===level?(m?.frei?'Losfliegen':'Abspringen'):`${m.up?'Fantasiewelt':berge(m)?'Alpen':m.region==='alt'?'Altstadt':'Olympiapark'} laden (${Math.round((m.up?TRAUM:m.alp?SIZE_FREI:m.tour?ALPEN:Object.values(SIZES[m.region]).reduce((a,b)=>a+b))/1000)} MB)`}
 traum.setStufe(clamp(cfg.stufe|0,0,3));
 $('stufen').innerHTML=traum.STUFEN.map(s=>`<button>${s.name}</button>`).join('');
 [...$('stufen').children].forEach((b,i)=>b.onclick=()=>{if(busy)return;cfg.stufe=i;traum.setStufe(i);save();ton.knopf();waehle(want)});
@@ -368,7 +370,7 @@ function pause(){if(phase==='menu')return;phase='menu';los();$('hud').hidden=tru
   try{lock?.release();lock=null;$('awake').pause()}catch(e){}}
 // Große Stadtkarte in der Pause. Im freien Flug wählt ein Tipp auf einen Ort, wohin der Pfeil zeigt
 function grosseKarte(t){if(!mis?.entdecken&&!F)return;zeichneStadt($('gkarte'),st,true,city.karte,mis.region,F);if(F)$('p-name').textContent=t||`${F.da.size} von ${F.L.length} Orten entdeckt. Tippe auf der Karte auf einen Ort, dann zeigt dir der Pfeil den Weg.`}
-$('gkarte').onclick=e=>{if(!F)return;const n=ortBei($('gkarte'),mis.region,e.offsetX,e.offsetY);if(!n)return;ton.knopf();const neu=F.waehle(n);muc.ZEIGE.ziel=F.ziel;grosseKarte(neu?`Der Pfeil zeigt jetzt zu: ${n}.`:`${n}: Hier warst du schon.`)};
+$('gkarte').onclick=e=>{if(!F)return;const n=ortBei($('gkarte'),mis.region,e.offsetX,e.offsetY);if(!n)return;ton.knopf();const neu=F.waehle(n);G.ZEIGE.ziel=F.ziel;grosseKarte(neu?`Der Pfeil zeigt jetzt zu: ${n}.`:`${n}: Hier warst du schon.`)};
 $('start').onclick=$('resume').onclick=go;
 $('again').onclick=()=>{reset();go()};
 $('pause').onclick=pause;$('skip').onclick=()=>{cfg.schule=true;save();phase='run';pause();waehle(0)};
@@ -378,17 +380,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();to
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&phase==='run')pause()});
 
 // Mission wählen. Ein Gebiet wird erst auf Knopfdruck geladen, weil es groß ist
-function apply(l){const m=mission(l);level=want=l;mis=m;zeigen();G=m?.up?traum:m?.tour?alpen:muc;if(m){if(m.tour)alpen.setMission(m);else if(!m.up)muc.setMission(m);city.setup()}view.setLevel(m?city:null);began=false;phase='menu';reset();layout()}
+function apply(l){const m=mission(l);level=want=l;mis=m;zeigen();G=m?.up?traum:berge(m)?alpen:muc;if(m){if(berge(m))alpen.setMission(m);else if(!m.up)muc.setMission(m);city.setup()}view.setLevel(m?city:null);began=false;phase='menu';reset();layout()}
 function waehle(l){
   if(busy||!view)return;want=l;note('');const m=mission(l);
-  if(!m||city?.region===m.region)apply(l);else if(began){began=false;result=false;layout()}
+  if(!m||passt(m))apply(l);else if(began){began=false;result=false;layout()}
   show('home');$('karten').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'});
 }
 async function load(){
   if(busy)return;busy=true;note('');const b=$('start'),l=want,m=mission(l),alle=[...$('karten').children,...$('stufen').children,b];for(const x of alle)x.disabled=true;let gut=false;
   try{if(city){if(mis)apply(0);const c=city;city=null;c.dispose()}want=l;karten();
     const p=t=>p=>{b.textContent=p<1?'Lädt '+Math.round(p*100)+' %':t};b.textContent='Lädt 0 %';
-    city=await(m.up?createTraum(view,p('Welt wird aufgebaut')):m.tour?createAlpen(view,p('Berge werden aufgebaut')):createCity(view,m.region,p('Stadt wird aufgebaut')));apply(l);gut=true;
+    city=await(m.up?createTraum(view,p('Welt wird aufgebaut')):berge(m)?createAlpen(view,p('Berge werden aufgebaut'),!!m.alp):createCity(view,m.region,p('Stadt wird aufgebaut')));apply(l);gut=true;
   }catch(e){console.error(e);want=l}
   finally{busy=false;for(const x of alle)x.disabled=false;karten()}
   if(!gut)note('Die Welt konnte nicht geladen werden. Prüfe die Verbindung.','Noch einmal versuchen',load);

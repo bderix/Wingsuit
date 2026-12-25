@@ -8,6 +8,9 @@ const KOENIG={id:'alpen',name:'Königsflug',region:'alpen',tour:true,art:'zeit',
 const ENTDECKER={id:'wissen',name:'Entdeckerflug',region:'alpen',tour:true,ruhig:true,art:'zeit',gold:440,silber:480,bronze:540,
   text:'Vom Tegelberg an Neuschwanstein vorbei bis zum Eibsee. Unterwegs erfährst du Wissenswertes über Schlösser, Berge und Tiere der Alpen.',
   goal:{x:6640,z:1850,r:40,name:'Loisachwiese'}};
+/* Freier Flug: keine Ringe, keine Uhr, kein Absturz, ein größeres Gebiet mit eigenen Zusatzdaten (alp_x_*). Was man schon gesehen hat, steht in frei.js. rand = wie weit man fliegen kann (links, oben, rechts, unten) */
+export const FREI={id:'frei-alp',name:'Freiflug Alpen',region:'alpen-frei',frei:true,alp:true,limit:Infinity,start:{x:8900,z:300,h:620,dir:3.05},rand:[-13600,-12700,22400,17300],goal:{x:4500,z:1500,r:40,name:'Eibsee'},
+  text:'Entdecke Gipfel, Schlösser, Seen und Klammen in Ruhe, ohne Uhr und ohne Absturz. Flieg über die Orte mit weißem Namen, dann erfährst du etwas über sie.'};
 export const MISSIONEN=[KOENIG,ENTDECKER];export let M=KOENIG;
 export function setMission(m){if(M===m)return;M=m;if(D)strecke()}
 
@@ -15,6 +18,7 @@ export function setMission(m){if(M===m)return;M=m;if(D)strecke()}
 export const NEAR=16,LAKES=[[6800,3000,10150,4800,972.8],[-11400,-6900,-9600,-5000,815],[-11600,-7700,-9600,-5000,788.9]];
 let D=null;const midAt=new Map(),fineAt=new Map(),key=(i,j)=>(i+64)*256+j+64;
 export const mid=(i,j)=>midAt.get(key(i,j)),fine=(i,j)=>fineAt.get(key(i,j));
+// ost (257 x 1025) und sued (1025 x 257), 32 m: Streifen neben weit, nur im freien Flug
 // d: weit (1025 x 769, 32 m), fern (513 x 513, 128 m), mit und fein (je Kachel 257 x 257, 8 und 4 m), wald (je Kachel 128 x 128), ob = Hindernisraster
 export function setData(d,mids,fines){D=d;midAt.clear();fineAt.clear();mids.forEach(([i,j],k)=>midAt.set(key(i,j),k));fines.forEach(([i,j],k)=>fineAt.set(key(i,j),k));strecke()}
 const bil=(a,w,u,v,h)=>{const i=Math.min(w-2,u|0),j=Math.min(h-2,v|0),f=u-i,g=v-j,k=j*w+i;return(a[k]*(1-f)+a[k+1]*f)*(1-g)+(a[k+w]*(1-f)+a[k+w+1]*f)*g};
@@ -23,6 +27,7 @@ export function ground(x,z){
   if(k!==undefined)return bil(D.fein[k],257,(x-i*1024)/4,(z-j*1024)/4,257);
   i>>=1;j>>=1;k=midAt.get(key(i,j));if(k!==undefined)return bil(D.mit[k],257,(x-i*2048)/8,(z-j*2048)/8,257);
   if(x>-16384&&x<16384&&z>-12288&&z<12288)return bil(D.weit,1025,(x+16384)/32,(z+12288)/32,769);
+  if(D.ost&&z>=-12288&&z<20480&&x<24576){if(x>=16384)return bil(D.ost,257,(x-16384)/32,(z+12288)/32,1025);if(z>=12288&&x>-16384)return bil(D.sued,1025,(x+16384)/32,(z-12288)/32,257)}
   return bil(D.fern,513,clamp((x+32768)/128,0,512),clamp((z+32768)/128,0,512),513)}
 export function top(x,z){let g=ground(x,z);for(const o of D.ob){const i=Math.floor((x-o.x)/2),j=Math.floor((z-o.z)/2);if(i>=0&&j>=0&&i<o.w&&j<o.h)g=Math.max(g,o.d[j*o.w+i])}return g}
 
@@ -49,7 +54,10 @@ const ORTE_E=[['Tegelberg',0],['Schloss Neuschwanstein',6],['Pöllatschlucht',10
 export let ORTE=ORTE_K;
 // Bekannte Gipfel: Name, amtliche Höhe, Lage. Die Lage ist der höchste Punkt im Gelände (geprüft: höchstens gut 50 m Höhenunterschied, im Kerngebiet unter 20 m)
 export const GIPFEL=[['Zugspitze',2962,9822,8118],['Alpspitze',2628,14433,7075],['Hochwanner',2744,15104,10784],['Dreitorspitze',2682,20226,10110],['Großer Waxenstein',2277,12542,5282],['Hohe Munde',2662,16510,16127],['Daniel',2340,1762,7042],['Ehrwalder Sonnenspitze',2417,5122,14205],['Kramerspitz',1985,14146,-1539],['Wank',1780,21376,-1920],['Frieder',2050,7522,-3006],['Kreuzspitze',2185,4320,-3295],['Geierköpfe',2161,1150,-2562],['Notkarspitze',1889,14622,-6718],['Ettaler Manndl',1633,17918,-10242],['Große Klammspitze',1924,2006,-6530],['Hochplatte',2082,-1397,-6182],['Hoher Straußberg',1933,-4978,-5142],['Säuling',2047,-7896,-4110],['Tegelberg',1881,-5566,-6878]];
-export const ZEIGE={gipfel:true,strecke:true}; // Einstellungen: Gipfelnamen, Streckenband mit Karte
+// Weitere Orte im freien Flug: Name, Lage, Sichtweite in m, Umkreis für den höchsten Punkt (0 = Gelände), Höhe des Schilds darüber
+export const ZIELE=[['Schloss Neuschwanstein',-8369,-6600,9000,30,8],['Marienbrücke',-8391,-6325,3500,0,130],['Schloss Hohenschwangau',-9370,-6380,7000,30,8],['Alpsee',-10250,-5750,8000,0,40],['Füssen',-12298,-7573,9000,0,45],['Schloss Linderhof',7470,-8550,8000,12,10],['Eibsee',8500,3950,11000,0,50],['Garmisch-Partenkirchen',18050,-250,12000,0,80],['Olympiaschanze',19727,1391,7000,0,85],['Partnachklamm',19746,2737,6000,0,130],['Höllentalklamm',13800,5400,7000,0,120],['Königshaus am Schachen',19371,8019,8000,0,20],['AlpspiX',14643,5982,7000,0,35],['Kloster Ettal',17535,-8590,9000,0,70],['Oberammergau',15060,-11880,10000,0,60],['Burgruine Werdenfels',17492,-2680,6000,0,25],['Plansee',-3300,2650,11000,0,50],['Seebensee',6090,14040,7000,0,40],['highline179',-10338,3770,7000,0,125]];
+export const ORTE_FREI=[...GIPFEL.map(g=>[g[0],g[2],g[3],1,0,0,true]),...ZIELE.map(g=>[g[0],g[1],g[2],/^(Schloss N|Schloss L|Garm|Eib)/.test(g[0])?0:g[3]>=8000?1:2,0,0,false])]; // wie in orte.js, am Ende: Gipfel?
+export const ZEIGE={gipfel:true,strecke:true,da:null,ziel:null,karte:false,tafel:false}; // Einstellungen: Gipfelnamen, Streckenband mit Karte. Für den freien Flug wie ZEIGE in city.js
 export const DS=20;export let W=null,LEN=1,GATES=[],F0=0,F1=0,ZIEL=0;let ortS=[];
 export function at(s){const f=clamp(s/DS,0,W.n-1.001),i=f|0,t=f-i,L=a=>a[i]+(a[i+1]-a[i])*t;const dx=W.x[i+1]-W.x[i],dy=W.y[i+1]-W.y[i],dz=W.z[i+1]-W.z[i],h=Math.hypot(dx,dz);return{x:L(W.x),y:L(W.y),z:L(W.z),a:Math.atan2(dx,-dz),g:Math.atan2(-dy,h)}}
 function strecke(){
@@ -65,7 +73,7 @@ function strecke(){
   for(let i=n-2;i>=0;i--)if(i)W.y[i]=Math.max(W.y[i],W.y[i+1]-up(i)*DS); // rechtzeitig steigen
   for(let i=1;i<n;i++)W.y[i]=Math.max(W.y[i],W.y[i-1]-dn(i)*DS); // nicht zu steil fallen
   for(let r=0;r<12;r++){let q=W.y[0];for(let i=1;i<n-1;i++){const o=W.y[i];W.y[i]=(q+2*o+W.y[i+1])/4;q=o}}
-  GATES=[];ZIEL=S[mark[P.length-2]]-20;if(E)ZIEL=LEN-240;const put=(s,r)=>{const p=at(s),c=Math.cos(p.g);GATES.push({s,...p,r,nx:Math.sin(p.a)*c,ny:-Math.sin(p.g),nz:-Math.cos(p.a)*c})};
+  GATES=[];ZIEL=S[mark[P.length-2]]-20;if(M.frei)return;if(E)ZIEL=LEN-240;const put=(s,r)=>{const p=at(s),c=Math.cos(p.g);GATES.push({s,...p,r,nx:Math.sin(p.a)*c,ny:-Math.sin(p.g),nz:-Math.cos(p.a)*c})};
   if(E){ // gleichmäßig verteilte Ringe entlang der Orte
     const q=[S[mark[3]]+150];for(let k=0;k<9;k++)q.push(lerp(S[mark[12]],S[mark[37]]+150,k/8));
     put(620,34);put(1250,34);
@@ -81,10 +89,27 @@ const wind=s=>smooth(F0-250,F0+250,s)*(1-smooth(F1-700,F1+150,s)); // hier weht 
 const hang=s=>smooth(F1-700,F1+100,s)*(1-smooth(ZIEL-60,ZIEL+60,s))*.8; // Hangaufwind in der Pöllatschlucht und am Schloss
 
 /* ---------- Flug ---------- */
-export function place(st,k=0){const s=k?GATES[k-1].s:0,p=at(s);Object.assign(st,fresh(),{x:p.x,y:p.y,z:p.z,dir:p.a,gam:k?p.g:.35,v:k?42:24,s,stage:k,wind:0,lift:0,schub:0,hitN:st.hitN&&k?st.hitN:0,done:null,note:null,ort:k?null:ORTE[0][0],oi:ortS.filter(o=>o<=s).length,bonus:false,over:0});st.h=st.y-ground(st.x,st.z);st.wind=wind(s)*boe()[0]*.97;return st}
+/* Freier Flug: ohne Kippen geradeaus auf gleicher Höhe, nach vorne sinken und schneller, nach hinten steigen. Steigt das Gelände voraus an, hebt es dich rechtzeitig darüber */
+const DECKE=3350,winkel=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function placeFrei(st){const s=M.start;Object.assign(st,fresh(),{x:s.x,z:s.z,y:ground(s.x,s.z)+s.h,dir:s.dir,v:42,gam:0,s:0,stage:0,wind:60,lift:0,done:null,note:null,hit:null,ort:null,rand:false});st.h=s.h;return st}
+function stepFrei(st,steer,pitch,dt){
+  st.p+=(pitch-st.p)*Math.min(1,dt*6);st.dive=Math.max(0,st.p);st.back=Math.max(0,-st.p);st.bank+=(steer-st.bank)*Math.min(1,dt*4);st.note=st.hit=st.ort=null;st.chute=0;
+  st.v+=(42+8*st.dive-4*st.back-st.v)*Math.min(1,dt*.9);st.wind+=(58+36*st.dive-12*st.back-st.wind)*Math.min(1,dt*.7);const V=st.v+st.wind;st.dir+=100*Math.sin(st.bank)/255*dt;
+  const R=M.rand,rx=st.x<R[0]?1:st.x>R[2]?-1:0,rz=st.z<R[1]?1:st.z>R[3]?-1:0;st.rand=!!(rx||rz); // am Rand der Karte dreht es dich sanft zurück
+  if(st.rand){const e=clamp(winkel(Math.atan2(rx*2+(M.goal.x-st.x)/2e4,-(rz*2+(M.goal.z-st.z)/2e4))-st.dir),-1,1);st.dir+=e*.55*dt;st.bank+=e*2.4*dt}
+  let gam=.5*st.p;gam=lerp(gam,Math.max(gam,.1),smooth(DECKE-120,DECKE,st.y));
+  const X=Math.sin(st.dir),Z=-Math.cos(st.dir);let steil=0;for(let d=60;d<=1800;d+=d<600?60:120){const m=ground(st.x+X*d,st.z+Z*d)+55-st.y;if(m>0)steil=Math.max(steil,m/d)}
+  const g0=ground(st.x,st.z)+55,tief=g0-st.y;if(gam>0)gam*=smooth(-10,130,-tief)*(1-smooth(0,.2,steil));st.gam+=(gam-st.gam)*Math.min(1,dt*2.2);
+  const hebt=Math.max(V*steil*smooth(.03,.2,steil),clamp(tief*1.2,0,60));st.lift+=(Math.min(150,hebt)-st.lift)*Math.min(1,dt*(hebt>st.lift?3:1.8));
+  const cg=Math.cos(st.gam);st.x+=X*cg*V*dt;st.z+=Z*cg*V*dt;st.y+=(st.lift-Math.sin(st.gam)*V)*dt;const g=ground(st.x,st.z);if(st.y<g+26)st.y=g+26;st.h=st.y-g;st.clear=99;
+}
+function pilotFrei(st){const t=ZEIGE.ziel;if(!t)return[.12,clamp((st.h-500)/500,-.3,.3)];const e=winkel(Math.atan2(t.x-st.x,st.z-t.z)-st.dir),D=Math.hypot(t.x-st.x,t.z-st.z);
+  return[D<700&&Math.abs(e)>1.2?0:clamp(e*1.8,-1,1),clamp((st.y-ground(t.x,t.z)-280)/Math.max(300,D*.45),-1,1)]}
+export function place(st,k=0){if(M.frei)return placeFrei(st);const s=k?GATES[k-1].s:0,p=at(s);Object.assign(st,fresh(),{x:p.x,y:p.y,z:p.z,dir:p.a,gam:k?p.g:.35,v:k?42:24,s,stage:k,wind:0,lift:0,schub:0,hitN:st.hitN&&k?st.hitN:0,done:null,note:null,ort:k?null:ORTE[0][0],oi:ortS.filter(o=>o<=s).length,bonus:false,over:0});st.h=st.y-ground(st.x,st.z);st.wind=wind(s)*boe()[0]*.97;return st}
 export const respawn=st=>place(st,st.stage);
 export const target=st=>{const g=GATES[st.stage];return g?{x:g.x,y:g.y,z:g.z,name:'Ring '+(st.stage+1)}:M.goal};
 export function step(st,steer,pitch,dt){
+  if(M.frei)return stepFrei(st,steer,pitch,dt);
   const x0=st.x,y0=st.y,z0=st.z;st.note=null;st.ort=null;st.hit=null;
   if(st.chute>0){ // am Schirm wie in München
     st.chute=Math.min(1,st.chute+dt/1.1);const k=smooth(.2,1,st.chute);st.wind*=1-Math.min(1,dt*2);
@@ -117,6 +142,7 @@ export function step(st,steer,pitch,dt){
 export const inGoal=(x,z)=>Math.hypot(x-M.goal.x,z-M.goal.z)/M.goal.r;
 // Fliegt die Strecke selbst: fürs Menü und zum Testen
 export function pilot(st,m={}){
+  if(M.frei)return pilotFrei(st);
   const f=Math.max(wind(st.s),hang(st.s)),trim=lerp(.22,.03,f),V=st.v+st.wind,end=st.stage>=GATES.length;let p=at(Math.min(LEN,st.s+Math.max(45,V*(m.look||1.05))));
   if(end)p={...M.goal,y:ground(M.goal.x,M.goal.z)+(st.chute?0:85)};
   const dx=p.x-st.x,dz=p.z-st.z,E=Math.hypot(dx,dz);let e=Math.atan2(dx,-dz)-st.dir;e=Math.atan2(Math.sin(e),Math.cos(e));
