@@ -52,6 +52,7 @@ export const ALLE=alle(STATIONEN),stationen=m=>m==='stadtwissen'?STADT:STATIONEN
 // Merkt sich auf diesem Gerät, wie oft ein Fakt schon zu sehen war, damit jeder Flug möglichst neue bringt
 let oft={};try{oft=JSON.parse(localStorage.getItem('wing.fakten')||'{}')||{}}catch(e){}
 export function merke(id){oft[id]=(oft[id]||0)+1;try{localStorage.setItem('wing.fakten',JSON.stringify(oft))}catch(e){}}
+export const anzahl=id=>oft[id];
 export function vergiss(){oft={};try{localStorage.removeItem('wing.fakten');localStorage.removeItem('wing.wissen')}catch(e){}}
 // Ein Fakt je Station mit der Stelle, an der er passt: [x, z, Fakt]
 export const auswahl=m=>stationen(m).map(([ort,x,z,,k],i,S)=>{const[a,b]=m==='alpen'&&k||[x,z];return[a,b,alle(S).filter(f=>f.ort===ort).map(f=>[(oft[f.id]||0)+Math.random()*.5,f]).sort((p,q)=>p[0]-q[0])[0][1]]});

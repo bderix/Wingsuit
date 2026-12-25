@@ -1,6 +1,7 @@
 // Grafik für München: Luftbilder, Gebäude, Bäume, Zeltdach-Masten, Aufwinde, Ringe, Ziel.
 // Daten: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de, CC BY 4.0, bearbeitet (werkzeuge/stadt_nah.py, stadt_fern.py)
-import {REGIONS,M,ground,top,setData} from './city.js';
+import {REGIONS,M,ZEIGE,ground,top,setData,setFern} from './city.js';
+import {untergrund} from './stadtkarte.js';
 import {createSchilder} from './schilder.js';
 import {FASSADE,FASSADE_FN} from './fassade.js';
 import {WEG,STIL,createWahrzeichen} from './wahrzeichen.js';
@@ -44,7 +45,7 @@ ${FASSADE(region==='alt')}
       }`}
       ${OUT.replace('fd*fd*4.2e-8-fd*.00005','fd*fd*3.2e-8-fd*.00004')}
     }`});
-  const T=iT.map(i=>view.tex(i,false,false)),tF=view.tex(iF,true,false),mats=T.map((t,k)=>mat(t,BOX.x0+Math.floor(k/2)*1000,BOX.z0+(k%2)*1000,1000,1000,{lum:tH[k]})),matsG=T.map((t,k)=>mat(t,BOX.x0+Math.floor(k/2)*1000,BOX.z0+(k%2)*1000,1000,1000,{ground:1,lum:tH[k]}));
+  const karte=untergrund(iF,region,BOX.far),T=iT.map(i=>view.tex(i,false,false)),tF=view.tex(iF,true,false),mats=T.map((t,k)=>mat(t,BOX.x0+Math.floor(k/2)*1000,BOX.z0+(k%2)*1000,1000,1000,{lum:tH[k]})),matsG=T.map((t,k)=>mat(t,BOX.x0+Math.floor(k/2)*1000,BOX.z0+(k%2)*1000,1000,1000,{ground:1,lum:tH[k]}));
   const FB=[...BOX.far,8000,8000],matF=mat(tF,...FB,{inst:1}),matFG=mat(tF,...FB,{ground:1});
 
   /* ---------- Boden ---------- */
@@ -74,7 +75,7 @@ ${FASSADE(region==='alt')}
   {const P=[],A=[],I=[],q=(v,a)=>{const b=P.length/3;v.forEach((p,i)=>{P.push(...p);A.push(...a[i])});I.push(b,b+1,b+2);if(v.length>3)I.push(b,b+2,b+3)};const c=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];
     for(let i=0;i<4;i++){const [a,b]=[c[i],c[(i+1)%4]],s=i%2?2:1;q([[a[0],0,a[1]],[b[0],0,b[1]],[b[0],1,b[1]],[a[0],1,a[1]]],[[0,s],[1,s],[1,s],[0,s]]);q([[a[0],1,a[1]],[b[0],1,b[1]],[b[0],1.5,b[1]],[a[0],1.5,a[1]]],[[-1,0],[-1,0],[-1,0],[-1,0]])}
     fg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));fg.setAttribute('aT',new THREE.Float32BufferAttribute(A,2));fg.setAttribute('aS',new THREE.Float32BufferAttribute(new Float32Array(P.length/3),1));fg.setIndex(I);
-    const d=bin(far.d,Int16Array),B=new Float32Array(far.n*4),C=new Float32Array(far.n*3);for(let i=0;i<far.n;i++){const k=i*7;B.set([d[k]/2,d[k+1]/2,d[k+2]/2,d[k+3]/2],i*4);C.set([d[k+4]/100,d[k+5]/10,d[k+6]/10],i*3)}
+    const d=bin(far.d,Int16Array);setFern(d,far.n);const B=new Float32Array(far.n*4),C=new Float32Array(far.n*3);for(let i=0;i<far.n;i++){const k=i*7;B.set([d[k]/2,d[k+1]/2,d[k+2]/2,d[k+3]/2],i*4);C.set([d[k+4]/100,d[k+5]/10,d[k+6]/10],i*3)}
     fg.setAttribute('aB',new THREE.InstancedBufferAttribute(B,4));fg.setAttribute('aC',new THREE.InstancedBufferAttribute(C,3));fg.instanceCount=far.n;const m=new THREE.Mesh(fg,matF);m.frustumCulled=false;group.add(m)}
 
   /* ---------- Bäume an den Stellen aus den Laserdaten ---------- */
@@ -106,11 +107,13 @@ ${FASSADE(region==='alt')}
     // Der nächste Ring leuchtet rot, spätere sind blass, geschaffte verschwinden
     M.steps.forEach((s,i)=>{if(!s.ring)return;const o=new THREE.Mesh(new THREE.TorusGeometry(s.r+1.6,1.7,10,56),new THREE.MeshBasicMaterial({color:'#fff',transparent:true}));
       const d=new THREE.Mesh(new THREE.CircleGeometry(s.r+1,48),new THREE.ShaderMaterial({...glow,vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;void main(){gl_FragColor=vec4(1.,.3,.12,.10+.6*pow(length(u),5.));}'}));o.add(d);o.position.set(s.x,s.y,s.z);o.rotation.y=Math.atan2(s.nx,s.nz);o.userData.i=i;play.add(o);rings.push(o)});
+    if(M.frei){ // sanfter Schein über dem Ort, zu dem der Pfeil zeigt
+      beam=new THREE.Mesh(new THREE.CylinderGeometry(14,14,240,40,1,true),new THREE.ShaderMaterial({...glow,vertexShader:'varying float u;void main(){u=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float u;void main(){gl_FragColor=vec4(1.,.8,.4,.17*(1.-u)*(1.-u));}'}));beam.visible=false;play.add(beam);return}
     const G=M.goal,R=G.oval?11:G.r,y=ground(G.x,G.z),goal=new THREE.Group();goal.position.set(G.x,y,G.z);
     [0,1,2,3].forEach(k=>{const N=48,g=new THREE.RingGeometry(R*(k?.2+.267*(k-1):0),R*(.2+.267*k),N,6);g.rotateX(-Math.PI/2);const q=g.attributes.position;for(let i=0;i<q.count;i++)q.setY(i,ground(G.x+q.getX(i),G.z+q.getZ(i))-y+.3);goal.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:k%2?'#d8321a':'#fff',transparent:true,opacity:R>14?.62:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-40})))});
     beam=new THREE.Mesh(new THREE.CylinderGeometry(R,R,260,40,1,true),new THREE.ShaderMaterial({...glow,vertexShader:'varying float u;void main(){u=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float u;void main(){gl_FragColor=vec4(1.,.25,.12,.42*(1.-u)*(1.-u));}'}));beam.position.y=130;goal.add(beam);play.add(goal);
   }
-  return{group,sun,region,schilder,setup,setHigh(v){tg.instanceCount=v?tl.length:Math.floor(tl.length*.4);fg.instanceCount=v?12000:5500},
-    update(st,now,{cam}){schilder.update(cam,now);if(!beam)return;beam.visible=!(st.chute>0&&st.h<14);for(const o of rings){const d=o.userData.i-(st.stage||0);o.visible=d>=0;o.material.color.set(d?'#ffffff':'#ff4a26');o.children[0].visible=!d;o.material.opacity=d?.6:1;o.scale.setScalar(d?1:1+.03*Math.sin(now*5))}},
+  return{group,sun,region,karte,schilder,setup,setHigh(v){tg.instanceCount=v?tl.length:Math.floor(tl.length*.4);fg.instanceCount=v?12000:5500},
+    update(st,now,{cam}){schilder.update(cam,now);if(!beam)return;if(M.frei){const z=ZEIGE.ziel;beam.visible=!!z;if(z)beam.position.set(z.x,ground(z.x,z.z)+120,z.z);return}beam.visible=!(st.chute>0&&st.h<14);for(const o of rings){const d=o.userData.i-(st.stage||0);o.visible=d>=0;o.material.color.set(d?'#ffffff':'#ff4a26');o.children[0].visible=!d;o.material.opacity=d?.6:1;o.scale.setScalar(d?1:1+.03*Math.sin(now*5))}},
     dispose(){schilder.dispose();const keep=new Set([treeMat]);group.traverse(m=>{if(m.geometry&&m.geometry!==quad)m.geometry.dispose();if(m.material&&!keep.has(m.material))m.material.dispose()});for(const t of [...T,...tH,tF])t.dispose()}};
 }
